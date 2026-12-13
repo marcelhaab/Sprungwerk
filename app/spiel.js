@@ -1188,7 +1188,6 @@ if (typeof document !== 'undefined') {
       }
       days.get(day).append(challengeListRow(challenge));
     }
-    get('correspondence-history-date-note').hidden = !entries.some(entry => !entry.completed_at && entry.created_at);
   }
 
   async function openChallenge(id) {
@@ -1226,6 +1225,7 @@ if (typeof document !== 'undefined') {
           if (group === 'history') showChallengeHistory(list, entries);
           else list.append(...entries.map(challengeListRow));
         }
+        get('correspondence-create-options').open = false;
         challengeLobby.hidden = false;
         const picker = get('correspondence-friend');
         const token = await window.sprungwerkAccount.accessToken();
