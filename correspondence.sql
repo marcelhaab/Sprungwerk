@@ -18,7 +18,9 @@ create table if not exists public.sprungwerk_correspondence (
 );
 alter table public.sprungwerk_correspondence
   add column if not exists rated boolean,
-  add column if not exists elo_results jsonb;
+  add column if not exists elo_results jsonb,
+  add column if not exists host_replays jsonb not null default '{}',
+  add column if not exists guest_replays jsonb not null default '{}';
 -- Preserve the unranked status of challenges completed before this migration.
 update public.sprungwerk_correspondence
 set rated = least(cardinality(host_times), cardinality(guest_times)) < cardinality(seeds)
@@ -109,6 +111,18 @@ begin
     end if;
   end if;
   v_host := c.host = p_account;
+  if p_action = 'replay' then
+    v_index := (p_data->>'index')::integer;
+    if not c.accepted or (not v_host and p_account is distinct from c.guest)
+      or v_index < 1 or v_index > least(cardinality(c.host_times), cardinality(c.guest_times))
+      or not (c.host_replays ? v_index::text and c.guest_replays ? v_index::text) then
+      return jsonb_build_object('error','Replay unavailable.');
+    end if;
+    return jsonb_build_object('seed',c.seeds[v_index],'size',c.size,'players',jsonb_build_array(
+      jsonb_build_object('name',c.host_name,'timeMs',c.host_times[v_index],'moves',c.host_replays->(v_index::text)),
+      jsonb_build_object('name',c.guest_name,'timeMs',c.guest_times[v_index],'moves',c.guest_replays->(v_index::text))
+    ));
+  end if;
   if p_action = 'join' and not v_host and not c.accepted then
     update public.sprungwerk_correspondence set guest = p_account, guest_name = p_data->>'name', accepted = true
     where id = c.id returning * into c;
@@ -146,6 +160,8 @@ begin
     update public.sprungwerk_correspondence
     set host_times = case when v_host then array_append(host_times,(v_received-v_start)::integer) else host_times end,
       guest_times = case when v_host then guest_times else array_append(guest_times,(v_received-v_start)::integer) end,
+      host_replays = case when v_host and p_data ? 'moves' then host_replays || jsonb_build_object(v_index::text,p_data->'moves') else host_replays end,
+      guest_replays = case when not v_host and p_data ? 'moves' then guest_replays || jsonb_build_object(v_index::text,p_data->'moves') else guest_replays end,
       host_start = case when v_host then null else host_start end,
       guest_start = case when v_host then guest_start else null end
     where id = c.id returning * into c;
@@ -160,6 +176,9 @@ begin
     'hostName',c.host_name,'guestName',c.guest_name,'size',c.size,'count',cardinality(c.seeds),
     'hostDone',cardinality(c.host_times),'guestDone',cardinality(c.guest_times),
     'rated',c.rated,'elo',c.elo_results,
+    'replays',coalesce((select jsonb_agg(i order by i)
+      from generate_series(1,least(cardinality(c.host_times),cardinality(c.guest_times))) i
+      where c.host_replays ? i::text and c.guest_replays ? i::text),'[]'::jsonb),
     'results',coalesce((select jsonb_agg(jsonb_build_array(c.host_times[i],c.guest_times[i]) order by i)
       from generate_series(1,least(cardinality(c.host_times),cardinality(c.guest_times))) i),'[]'::jsonb));
 end;
