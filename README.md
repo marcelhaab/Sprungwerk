@@ -32,3 +32,5 @@ Ab Version 3.17.1: Führe die aktualisierte `correspondence.sql` erneut aus. Sie
 Ab Version 3.17.2: Führe `correspondence.sql` erneut aus, damit auch ältere abgeschlossene Challenges in der Historie abrufbar sind.
 
 Ab Version 3.17.3: Führe `correspondence.sql` erneut aus, um Replays zu speichern. Ein Replay ist verfügbar, sobald beide Streckenaufzeichnungen einer Map vorliegen. Vorher gespeicherte Zeiten bleiben erhalten.
+
+Ab Version 3.17.4: Führe `correspondence.sql` erneut aus. Die normale Elo wird je Map aktualisiert, sobald beide Zeiten vorliegen. Bereits abgerechnete Ergebnisse werden beim erneuten Ausführen nicht doppelt gewertet.

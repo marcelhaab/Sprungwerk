@@ -42,9 +42,9 @@ declare
   v_host_won boolean;
   v_match jsonb;
   v_points integer;
-  v_results jsonb := '[]'::jsonb;
+  v_results jsonb := coalesce(c.elo_results, '[]'::jsonb);
 begin
-  for v_index in 1..cardinality(c.seeds) loop
+  for v_index in (jsonb_array_length(v_results) + 1)..least(cardinality(c.host_times), cardinality(c.guest_times)) loop
     if c.host_times[v_index] = c.guest_times[v_index] then
       v_results := v_results || jsonb_build_array(jsonb_build_object('hostDelta',0,'guestDelta',0));
       continue;
@@ -88,8 +88,14 @@ begin
   if p_action = 'list' then
     return coalesce((select jsonb_agg(to_jsonb(challenge) order by created_at desc) from (
       select id, size, cardinality(seeds) as count, accepted, host_name, guest_name,
-        cardinality(host_times) as host_done, cardinality(guest_times) as guest_done, created_at
+        cardinality(host_times) as host_done, cardinality(guest_times) as guest_done,
+        score.host_wins, score.guest_wins, created_at
       from public.sprungwerk_correspondence
+      cross join lateral (
+        select count(*) filter (where host_times[i] < guest_times[i]) as host_wins,
+          count(*) filter (where guest_times[i] < host_times[i]) as guest_wins
+        from generate_series(1,least(cardinality(host_times),cardinality(guest_times))) i
+      ) score
       where host = p_account or guest = p_account
       order by created_at desc
     ) challenge), '[]'::jsonb);
@@ -165,11 +171,13 @@ begin
       host_start = case when v_host then null else host_start end,
       guest_start = case when v_host then guest_start else null end
     where id = c.id returning * into c;
-    if c.rated and c.elo_results is null
-      and least(cardinality(c.host_times), cardinality(c.guest_times)) = cardinality(c.seeds) then
-      update public.sprungwerk_correspondence set elo_results = public.sprungwerk_rate_correspondence(c)
-      where id = c.id;
-    end if;
+  end if;
+  if c.rated and p_action in ('finish','view')
+    and coalesce(jsonb_array_length(c.elo_results),0) < least(cardinality(c.host_times),cardinality(c.guest_times)) then
+    update public.sprungwerk_correspondence set elo_results = public.sprungwerk_rate_correspondence(c)
+    where id = c.id returning * into c;
+  end if;
+  if p_action = 'finish' then
     return jsonb_build_object('timeMs',v_received-v_start);
   end if;
   return jsonb_build_object('id',c.id,'host',v_host,'accepted',c.accepted,

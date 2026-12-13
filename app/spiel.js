@@ -783,6 +783,8 @@ if (typeof document !== 'undefined') {
       get('run-retry').hidden = Boolean(correspondenceRun);
       get('run-challenge').hidden = !correspondenceRun;
       get('run-challenge-next').hidden = true;
+      get('run-opponent-result').hidden = true;
+      get('run-challenge').textContent = 'View challenge';
       get('run-save-challenge').hidden = true;
       dailyResult.hidden = !officialRun;
       if (correspondenceRun) {
@@ -1183,7 +1185,9 @@ if (typeof document !== 'undefined') {
             button.className = 'secondary';
             const host = challenge.host_name + ' (' + challenge.host_done + '/' + challenge.count + ')';
             const guest = (challenge.guest_name || 'Opponent pending') + ' (' + challenge.guest_done + '/' + challenge.count + ')';
-            button.textContent = host + ' vs ' + guest;
+            const score = challenge.accepted && Number.isInteger(challenge.host_wins) ?
+              ' · Score ' + challenge.host_wins + '–' + challenge.guest_wins : '';
+            button.textContent = host + ' vs ' + guest + score;
             button.onclick = () => void openChallenge(challenge.id);
             row.append(button);
             list.append(row);
@@ -1275,23 +1279,30 @@ if (typeof document !== 'undefined') {
     }
   };
 
-  async function checkChallengeCompletion(id, generation) {
+  async function checkChallengeMapResult(run, generation) {
     if (generation !== runGeneration || !runResult.open) return;
+    const outcome = get('run-opponent-result');
     try {
-      const data = await challengeRequest('view', {id});
+      const data = await challengeRequest('view', {id:run.id});
       if (generation !== runGeneration || !runResult.open) return;
-      if (challengeComplete(data)) {
-        showHome();
-        challengeStatus.textContent = '';
-        displayChallenge(data);
-        challengeDialog.showModal();
+      const pair = data.results[run.index - 1];
+      if (pair) {
+        const [own, other] = data.host ? pair : [pair[1], pair[0]];
+        const opponent = (data.host ? data.guestName : data.hostName) || 'Opponent';
+        const ownName = (data.host ? data.hostName : data.guestName) || 'Player';
+        const winner = own === other ? 'Draw' : (own < other ? ownName : opponent) + ' won the map';
+        const rating = data.elo?.[run.index - 1];
+        const delta = data.host ? rating?.hostDelta : rating?.guestDelta;
+        outcome.textContent = opponent + ': ' + format(other) + ' · ' + winner +
+          (Number.isInteger(delta) ? ' · ' + signedElo(delta) + ' Elo' : '');
+        if (challengeComplete(data)) get('run-challenge').textContent = 'View final result';
         return;
       }
     } catch {
-      // The completed map is already saved. Check again while waiting for the result.
+      // A saved time remains valid even when fetching the opponent's result fails.
     }
     if (generation === runGeneration && runResult.open) {
-      setTimeout(() => void checkChallengeCompletion(id, generation), 15_000);
+      setTimeout(() => void checkChallengeMapResult(run, generation), 15_000);
     }
   }
 
@@ -1307,10 +1318,10 @@ if (typeof document !== 'undefined') {
       elapsed = result.timeMs;
       dailyResult.textContent = 'Time saved.';
       get('run-challenge-next').hidden = run.index >= run.count;
-      if (run.index >= run.count) {
-        dailyResult.textContent = 'All maps played. Waiting for the final result…';
-        void checkChallengeCompletion(run.id, generation);
-      }
+      const opponent = get('run-opponent-result');
+      opponent.hidden = false;
+      opponent.textContent = 'Waiting for opponent’s result…';
+      void checkChallengeMapResult(run, generation);
     } catch (error) {
       if (generation !== runGeneration) return;
       dailyResult.textContent = error.message;
