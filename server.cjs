@@ -608,8 +608,11 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
           return [403, {error: 'Choose a confirmed friend.'}];
         }
       }
-      if (action === 'finish') {
+      if (action === 'finish' || action === 'replay') {
         if (!Number.isInteger(data.index) || data.index < 1 || data.index > 50) return [400, {error: 'Invalid attempt.'}];
+        params.index = data.index;
+      }
+      if (action === 'finish') {
         const run = await rpc('attempt', {...params, index: data.index});
         if (Number.isInteger(run.timeMs)) return [200, run];
         if (run.error || run.index !== data.index || received < run.start || received > run.start + 1_800_000) {
@@ -617,7 +620,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
         }
         const error = validateRun({map: run, start: run.start, noPatrol: true}, data.moves, received);
         if (error) return [400, {error}];
-        Object.assign(params, {index: run.index, start: run.start, received});
+        Object.assign(params, {start: run.start, received, moves: data.moves});
       }
       const result = await rpc(action, params);
       return result.error ? [409, result] : [200, result];
@@ -679,7 +682,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
 
   async function handle(data, req) {
     const {action, code, token} = data;
-    if (['create', 'view', 'list', 'join', 'start', 'finish'].some(operation => action === 'correspondence-' + operation)) return correspondence(data, req);
+    if (['create', 'view', 'list', 'join', 'start', 'finish', 'replay'].some(operation => action === 'correspondence-' + operation)) return correspondence(data, req);
     if (action === 'presence') return handlePresence(data, req);
     if (action === 'friend') return friendRequest(data, req);
     if (action === 'challenge-player') return createChallenge(data, req);

@@ -7,12 +7,12 @@
 <title>Sprungwerk</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="spiel.webmanifest">
-<link rel="stylesheet" href="style.css?v=3.17.2">
-<script src="qrcode.js?v=3.17.2" defer></script>
-<script src="supabase.js?v=3.17.2" defer></script>
-<script src="account.js?v=3.17.2" defer></script>
-<script src="versus.js?v=3.17.2" defer></script>
-<script src="spiel.js?v=3.17.2" defer></script>
+<link rel="stylesheet" href="style.css?v=3.17.3">
+<script src="qrcode.js?v=3.17.3" defer></script>
+<script src="supabase.js?v=3.17.3" defer></script>
+<script src="account.js?v=3.17.3" defer></script>
+<script src="versus.js?v=3.17.3" defer></script>
+<script src="spiel.js?v=3.17.3" defer></script>
 </head>
 <body>
 <header class="top">
@@ -346,6 +346,18 @@
       <p id="correspondence-score"></p>
       <p id="correspondence-elo"></p>
     </div>
+    <section id="correspondence-replay" aria-labelledby="replay-title" hidden>
+      <h3 id="replay-title"></h3>
+      <div id="replay-players"></div>
+      <div id="replay-board" aria-label="Course replay"></div>
+      <label id="replay-timeline">Playback position <input id="replay-position" type="range" min="0" max="0" value="0" step="1"></label>
+      <div class="versus-actions">
+        <button id="replay-toggle" class="secondary" type="button">Pause</button>
+        <button id="replay-restart" class="secondary" type="button">Restart replay</button>
+        <button id="replay-back" class="secondary" type="button">Back to results</button>
+        <output aria-live="off" id="replay-time" for="replay-position"></output>
+      </div>
+    </section>
   </dialog>
   <dialog id="account-dialog" aria-labelledby="account-title">
     <div class="account-head">

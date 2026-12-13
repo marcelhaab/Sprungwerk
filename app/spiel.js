@@ -982,6 +982,9 @@ if (typeof document !== 'undefined') {
   const challengeStatus = get('correspondence-status');
   const challengeLobby = get('correspondence-lobby');
   const challengeDetail = get('correspondence-detail');
+  const replayPanel = get('correspondence-replay');
+  const replayPosition = get('replay-position');
+  let replayFrame;
   let challengeViewRequest = 0;
   let challengeView;
 
@@ -995,6 +998,7 @@ if (typeof document !== 'undefined') {
   const signedElo = points => (points > 0 ? '+' : '') + points;
 
   function displayChallenge(data) {
+    closeReplay();
     challengeView = data;
     const complete = challengeComplete(data);
     get('correspondence-title').textContent = complete ? 'Challenge complete!' : 'Correspondence';
@@ -1023,6 +1027,20 @@ if (typeof document !== 'undefined') {
         eloTotal += points;
         row.textContent += ' · ' + signedElo(points) + ' Elo';
       }
+      if (data.replays?.includes(index + 1)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'secondary replay-open';
+        button.textContent = 'Replay';
+        button.setAttribute('aria-label', 'Replay map ' + (index + 1));
+        button.onclick = () => challengeAction(button, async () => {
+          const replay = await challengeRequest('replay', {id:data.id, index:index + 1});
+          if (challengeDialog.open && !challengeDetail.hidden && challengeView === data) {
+            showReplay(replay, index + 1, button);
+          }
+        });
+        row.append(' ', button);
+      }
       list.append(row);
     }
     const ownWins = data.host ? hostWins : guestWins;
@@ -1034,6 +1052,99 @@ if (typeof document !== 'undefined') {
       (data.elo ? sizeLabels[data.size] + ' Elo: ' + signedElo(eloTotal) : 'Unranked challenge') : '';
   }
 
+  function closeReplay() {
+    cancelAnimationFrame(replayFrame);
+    replayPanel.hidden = true;
+  }
+  challengeDialog.addEventListener('close', closeReplay);
+
+  function showReplay(data, index, returnTo) {
+    closeReplay();
+    challengeDetail.hidden = true;
+    replayPanel.hidden = false;
+    get('replay-title').textContent = 'Map ' + index + ' replay';
+    const map = makeCourse(data.seed, data.size, true);
+    const board = get('replay-board');
+    board.style.setProperty('--replay-columns', map.width);
+    board.style.setProperty('--replay-rows', map.height);
+    board.replaceChildren();
+    function place(element, cell) {
+      element.style.gridArea = (Math.floor(cell / map.width) + 1) + ' / ' + (cell % map.width + 1);
+    }
+    for (const cell of map.platforms) {
+      const tile = document.createElement('span');
+      tile.className = 'replay-tile';
+      tile.classList.toggle('fragile', map.fragile.has(cell));
+      tile.textContent = cell === map.start ? '⌂' : cell === map.goal ? '⚑' :
+        map.pawns.has(cell) ? '♟' : map.fragile.has(cell) ? '1' : '';
+      place(tile, cell);
+      board.append(tile);
+    }
+    const names = get('replay-players');
+    names.replaceChildren();
+    const trails = data.players.map(({name, timeMs, moves}, slot) => {
+      const marker = document.createElement('span');
+      marker.className = 'replay-ghost replay-player-' + slot;
+      marker.textContent = '♞';
+      const label = document.createElement('strong');
+      label.className = 'replay-player-' + slot;
+      label.textContent = name + ' · ' + format(timeMs);
+      names.append(label);
+      board.append(marker);
+      const localTime = moves.at(-1)[1];
+      const steps = [[map.start, 0], ...moves.map(([cell, at], index) =>
+        [cell, index === moves.length - 1 || !localTime ? timeMs : at * timeMs / localTime])];
+      return {steps, marker};
+    });
+    const duration = Math.max(...data.players.map(player => player.timeMs));
+    replayPosition.max = String(duration);
+    const toggle = get('replay-toggle');
+    let position = 0;
+    let began = 0;
+    let playing = false;
+    function draw(ms) {
+      position = Math.min(duration, ms);
+      replayPosition.value = String(Math.round(position));
+      get('replay-time').textContent = format(position) + ' / ' + format(duration);
+      for (const {steps, marker} of trails) {
+        const [cell] = steps.findLast(([, at]) => at <= position);
+        place(marker, cell);
+      }
+    }
+    function pause() {
+      cancelAnimationFrame(replayFrame);
+      playing = false;
+      toggle.textContent = position >= duration ? 'Play again' : 'Play';
+    }
+    function tick(now) {
+      draw(now - began);
+      if (position < duration && challengeDialog.open && !replayPanel.hidden) replayFrame = requestAnimationFrame(tick);
+      else pause();
+    }
+    function play() {
+      cancelAnimationFrame(replayFrame);
+      if (position >= duration) draw(0);
+      began = performance.now() - position;
+      playing = true;
+      toggle.textContent = 'Pause';
+      replayFrame = requestAnimationFrame(tick);
+    }
+    toggle.onclick = () => playing ? pause() : play();
+    replayPosition.oninput = () => {
+      draw(replayPosition.valueAsNumber);
+      pause();
+    };
+    get('replay-restart').onclick = () => { draw(0); play(); };
+    get('replay-back').onclick = () => {
+      closeReplay();
+      challengeDetail.hidden = false;
+      returnTo.focus();
+    };
+    draw(0);
+    toggle.focus();
+    play();
+  }
+
   async function openChallenge(id) {
     const request = ++challengeViewRequest;
     await window.sprungwerkAccountReady;
@@ -1043,6 +1154,7 @@ if (typeof document !== 'undefined') {
       window.sprungwerkAccount?.open();
       return;
     }
+    closeReplay();
     challengeLobby.hidden = challengeDetail.hidden = true;
     get('correspondence-title').textContent = 'Correspondence';
     challengeStatus.textContent = 'Loading challenges…';

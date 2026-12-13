@@ -30,3 +30,5 @@ Führe vor dem Deploy `correspondence.sql` im Supabase SQL Editor aus. Zwei ange
 Ab Version 3.17.1: Führe die aktualisierte `correspondence.sql` erneut aus. Sie setzt `player-stats.sql` und `social.sql` voraus. Sobald beide Spieler alle Maps beendet haben, werden die Einzelresultate der vorhandenen Elo der Map-Größe zugerechnet. Zeitgleichstände ändern die Elo nicht. Vor dem Update bereits abgeschlossene Challenges bleiben ungewertet.
 
 Ab Version 3.17.2: Führe `correspondence.sql` erneut aus, damit auch ältere abgeschlossene Challenges in der Historie abrufbar sind.
+
+Ab Version 3.17.3: Führe `correspondence.sql` erneut aus, um Replays zu speichern. Ein Replay ist verfügbar, sobald beide Streckenaufzeichnungen einer Map vorliegen. Vorher gespeicherte Zeiten bleiben erhalten.
