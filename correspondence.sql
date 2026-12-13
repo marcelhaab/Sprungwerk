@@ -19,6 +19,7 @@ create table if not exists public.sprungwerk_correspondence (
 alter table public.sprungwerk_correspondence
   add column if not exists rated boolean,
   add column if not exists elo_results jsonb,
+  add column if not exists completed_at timestamptz,
   add column if not exists host_replays jsonb not null default '{}',
   add column if not exists guest_replays jsonb not null default '{}';
 -- Preserve the unranked status of challenges completed before this migration.
@@ -89,7 +90,7 @@ begin
     return coalesce((select jsonb_agg(to_jsonb(challenge) order by created_at desc) from (
       select id, size, cardinality(seeds) as count, accepted, host_name, guest_name,
         cardinality(host_times) as host_done, cardinality(guest_times) as guest_done,
-        score.host_wins, score.guest_wins, created_at
+        score.host_wins, score.guest_wins, created_at, completed_at
       from public.sprungwerk_correspondence
       cross join lateral (
         select count(*) filter (where host_times[i] < guest_times[i]) as host_wins,
@@ -166,6 +167,10 @@ begin
     update public.sprungwerk_correspondence
     set host_times = case when v_host then array_append(host_times,(v_received-v_start)::integer) else host_times end,
       guest_times = case when v_host then guest_times else array_append(guest_times,(v_received-v_start)::integer) end,
+      completed_at = case
+        when v_index = cardinality(seeds)
+          and cardinality(case when v_host then guest_times else host_times end) = cardinality(seeds)
+        then to_timestamp(v_received / 1000.0) else completed_at end,
       host_replays = case when v_host and p_data ? 'moves' then host_replays || jsonb_build_object(v_index::text,p_data->'moves') else host_replays end,
       guest_replays = case when not v_host and p_data ? 'moves' then guest_replays || jsonb_build_object(v_index::text,p_data->'moves') else guest_replays end,
       host_start = case when v_host then null else host_start end,
