@@ -35,9 +35,9 @@ function installVersus(game) {
     const done = data.complete || data.player.finishedAt !== null || data.player.gaveUp;
     if (!done) return;
     const won = data.winner === data.player.id;
-    get('versus-result-title').textContent = won ? 'You won!' : data.player.gaveUp ? 'You forfeited' : versusWinnerName(data) + ' won';
+    get('versus-result-title').textContent = data.player.gaveUp ? data.player.name + ' forfeited' : versusWinnerName(data) + ' won!';
     const jumps = data.player.finishedAt === null ? '' : data.player.moves + (data.player.moves === 1 ? ' jump' : ' jumps');
-    get('versus-result-text').textContent = [jumps, versusTimeGap(data), data.complete ? '' : data.capacity > 2 ? 'Other players can still finish.' : 'Your opponent can still finish.']
+    get('versus-result-text').textContent = [jumps, versusTimeGap(data), data.complete ? '' : data.capacity > 2 ? 'Other players can still finish.' : (data.opponent?.name || 'Opponent') + ' can still finish.']
       .filter(Boolean).join(' · ');
     const accuracy = get('versus-result-accuracy');
     accuracy.textContent = accuracyLabel(data.player.extraJumps);
@@ -46,9 +46,9 @@ function installVersus(game) {
     const rematch = get('result-rematch');
     get('rematch-actions').hidden = !data.quick || !data.complete;
     rematch.hidden = data.departed;
-    const opponentName = data.opponent?.name || 'Your opponent';
+    const opponentName = data.opponent?.name || 'Opponent';
     get('rematch-status').textContent = data.departed ? opponentName + ' left the room.'
-      : data.opponentRematch ? opponentName + ' challenged you to a rematch.'
+      : data.opponentRematch ? 'Rematch requested by ' + opponentName + '.'
       : data.rematch ? 'Rematch requested from ' + opponentName + '.' : '';
     rematch.disabled = data.rematch || ratingPending(data);
     rematch.textContent = data.rematch ? 'Waiting for rematch…' : data.opponentRematch ? 'Accept rematch' : 'Rematch';
@@ -56,7 +56,7 @@ function installVersus(game) {
     get('versus-rating').textContent = !rating ? '' : rating.result
       ? (rating.result.points > 0 ? '+' : '') + rating.result.points + ' Elo (' + sizeLabels[data.size] + ')'
       : !rating.enabled ? 'Elo is not configured yet.'
-      : rating.failed ? 'Could not save your rating.' : 'Saving Elo…';
+      : rating.failed ? 'Could not save the rating.' : 'Saving Elo…';
     get('result-search').hidden = !data.quick || !data.complete;
     if (announcedRound !== data.round) {
       announcedRound = data.round;
@@ -93,7 +93,7 @@ function installVersus(game) {
     }
     if (!urls.length) return;
     const label = document.createElement('p');
-    label.textContent = 'Room ' + data.code + ' · Scan with your phone camera or share the link.';
+    label.textContent = 'Room ' + data.code + ' · Scan the QR code or share the link.';
     const image = document.createElement('img');
     image.className = 'invite-qr';
     image.width = image.height = 156;
@@ -127,7 +127,7 @@ function installVersus(game) {
           copy.focus();
           feedback.textContent = 'Link copied.';
         } else {
-          feedback.textContent = 'The link is selected. You can copy it now.';
+          feedback.textContent = 'Link selected and ready to copy.';
         }
       }
     });
@@ -206,7 +206,7 @@ function installVersus(game) {
     const choiceLabel = choice => choice === 'new' ? 'Rematch (new map)' : choice === 'same' ? 'Rematch same map'
       : choice === 'ready' ? 'ready' : 'not ready';
     readiness.textContent = readiness.hidden ? '' :
-      'You: ' + choiceLabel(data.privateChoice) + ' · ' +
+      data.player.name + ': ' + choiceLabel(data.privateChoice) + ' · ' +
       [
         ...data.opponents.map(opponent => opponent.name + ': ' + choiceLabel(opponent.choice)),
         ...(data.opponents.length + 1 < data.capacity ? ['Waiting for players'] : [])
@@ -454,7 +454,7 @@ function installVersus(game) {
       const token = await window.sprungwerkAccount?.accessToken();
       if (attempt === generation && !panel.hidden) request(action, data, token);
     } catch {
-      if (attempt === generation) message.textContent = 'Could not check your login. Try again.';
+      if (attempt === generation) message.textContent = 'Could not check the login. Try again.';
     }
   }
   if (invited) {
@@ -605,7 +605,7 @@ function installVersus(game) {
 }
 
 function versusWinnerName(data) {
-  return data.capacity > 2 ? data.opponents.find(player => player.id === data.winner)?.name || 'An opponent' : 'Your opponent';
+  return (data.winner === data.player.id ? data.player.name : data.opponents.find(player => player.id === data.winner)?.name) || 'Player';
 }
 
 function versusTimeGap(data) {
@@ -1048,7 +1048,7 @@ function installRatingHistory(id, sizePicker, profileRequest) {
   function renderNotice() {
     activeNotice = invitations.find(invite => !dismissedNotices.has(invite.code)) ?? null;
     notice.hidden = !activeNotice || dialog.open;
-    const message = activeNotice ? activeNotice.name + ' challenged you to a race.' : '';
+    const message = activeNotice ? 'Race challenge from ' + activeNotice.name + '.' : '';
     if (noticeText.textContent !== message) noticeText.textContent = message;
   }
 
@@ -1080,7 +1080,7 @@ function installRatingHistory(id, sizePicker, profileRequest) {
     for (const invitation of hostRoom ? [] : invitations) {
       const row = document.createElement('li');
       const text = document.createElement('span');
-      text.textContent = invitation.name + ' challenged you to a race.';
+      text.textContent = 'Race challenge from ' + invitation.name + '.';
       const join = document.createElement('a');
       join.href = '?room=' + encodeURIComponent(invitation.code);
       join.className = 'secondary';

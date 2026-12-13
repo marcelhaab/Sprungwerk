@@ -132,7 +132,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
     try {
       const friends = await ratingsRequest('rpc/sprungwerk_friend_list', {p_account: identity.id});
       if (!friends.some(friend => friend.state === 'friend' && friend.player_id === data.player)) {
-        return [403, {error: 'You can only invite confirmed friends.'}];
+        return [403, {error: 'Only confirmed friends can be invited.'}];
       }
       if (!canInvite() || rooms.get(data.code) !== room) return [409, {error: 'This room is no longer open.'}];
       openInvitations(data.player);
@@ -141,7 +141,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
       invitations.set(key, {code: room.code, recipient: data.player, name: room.accounts[0].name, expires: Date.now() + 300_000});
       return [200, {ok: true}];
     } catch {
-      return [503, {error: 'Could not invite your friend.'}];
+      return [503, {error: 'Could not send the friend invitation.'}];
     }
   }
 
@@ -455,7 +455,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
         signal: AbortSignal.timeout(4500)
       });
       if (verified.status === 401 || verified.status === 403) {
-        return {status: 401, error: 'Your login expired.'};
+        return {status: 401, error: 'Login expired.'};
       }
       if (!verified.ok) throw new Error('Auth unavailable');
       identity = await verified.json();
@@ -508,7 +508,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
         existing.expiry = received + 20_000;
         return searchView(existing);
       }
-      if (existing.room) return [409, {error: 'You already have an active race.'}];
+      if (existing.room) return [409, {error: 'A race is already active for this account.'}];
       searches.delete(existing.ticket);
     }
     const opponent = [...searches.values()].find(search => !search.room && search.casual === casual && search.size === size && search.account !== identity.id &&
@@ -673,7 +673,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
       }).catch(() => null);
       return [200, {timeMs: run.timeMs, best, place: ranks?.place, bestPlace: ranks?.bestPlace}];
     } catch {
-      return [503, {error: 'Could not save your time.'}];
+      return [503, {error: 'Could not save the run time.'}];
     }
   }
 
@@ -715,7 +715,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
       const error = room.ranked && rankedError([room.accounts[0], account]);
       if (error) return error;
       if (account && room.accounts.some(member => member?.id === account.id)) {
-        return [409, {error: 'Your account is already in this room.'}];
+        return [409, {error: 'This account is already in the room.'}];
       }
       const id = room.players.length;
       const guest = freshPlayer(randomBytes(24).toString('hex'), id, room.course);
@@ -727,7 +727,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
     }
 
     const player = room.players.find(candidate => candidate.token === token);
-    if (!player) return [403, {error: 'You are not in this room.'}];
+    if (!player) return [403, {error: 'Room membership could not be verified.'}];
     const now = Date.now();
     advancePatrol(room, now);
     advanceHandicap(room, now);

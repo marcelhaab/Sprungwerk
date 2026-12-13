@@ -55,7 +55,7 @@ window.sprungwerkAccountReady = (async function installAccount() {
     registration.hidden = Boolean(user) || !registering;
     loginChoice.setAttribute('aria-pressed', String(!registering));
     registerChoice.setAttribute('aria-pressed', String(registering));
-    get('account-title').textContent = user ? {profile: 'Your profile', settings: 'Settings', statistics: 'Player statistics'}[accountView]
+    get('account-title').textContent = user ? {profile: (user.user_metadata?.display_name || 'Player') + ' · Profile', settings: 'Settings', statistics: 'Player statistics'}[accountView]
       : registering ? 'Create account' : 'Log in';
   }
 
@@ -128,7 +128,7 @@ window.sprungwerkAccountReady = (async function installAccount() {
       trigger.removeAttribute('aria-expanded');
     }
     if (invited) {
-      get('invite-identity').textContent = user ? 'Signed in as ' + (displayName || 'Player') : 'You can log in before joining.';
+      get('invite-identity').textContent = user ? 'Signed in as ' + (displayName || 'Player') : 'Log in before joining.';
       get('invite-account').hidden = Boolean(user);
     }
   }
@@ -275,6 +275,7 @@ window.sprungwerkAccountReady = (async function installAccount() {
     },
     open: openAccount,
     moveHints,
+    displayName: () => user?.user_metadata?.display_name || 'Player',
     playerId: () => user?.id ?? null
   };
   window.dispatchEvent(new Event('sprungwerk-account-ready'));
@@ -327,7 +328,7 @@ window.sprungwerkAccountReady = (async function installAccount() {
     const signupPassword = get('register-password');
     const result = await submit(event.submitter, () => client.auth.signUp({
       email, password: signupPassword.value, options: {emailRedirectTo: redirectUrl()}
-    }), data => data.session ? 'Your account is ready.' : 'Check your inbox and confirm your email address.');
+    }), data => data.session ? 'Account created.' : 'Open the confirmation link in the email.');
     if (result) {
       signupPassword.value = '';
       get('account-email').value = email;
@@ -343,30 +344,30 @@ window.sprungwerkAccountReady = (async function installAccount() {
     const email = get('account-email').value.trim();
     if (event.submitter?.value === 'reset') {
       submit(event.submitter, () => client.auth.resetPasswordForEmail(email, {redirectTo: redirectUrl('recovery')}),
-        'If an account exists for this address, you will receive a reset link.');
+        'A reset link will be sent if an account exists for this address.');
       return;
     }
     if (event.submitter?.value !== 'email') {
       if (!password.value) {
-        status.textContent = 'Enter your password or request a login link.';
+        status.textContent = 'Enter a password or request a login link.';
         password.focus();
         return;
       }
       submit(event.submitter || login.querySelector('button'), () => client.auth.signInWithPassword({
         email, password: password.value
-      }), 'You are logged in.').then(result => {if (result?.data?.session) finishLogin();});
+      }), 'Signed in.').then(result => {if (result?.data?.session) finishLogin();});
       return;
     }
     submit(event.submitter, () => client.auth.signInWithOtp({
       email,
       options: {emailRedirectTo: redirectUrl(), shouldCreateUser: false}
-    }), 'Login link requested. Check your inbox.');
+    }), 'Login link requested. Check the inbox.');
   });
   get('account-name-form').addEventListener('submit', event => {
     event.preventDefault();
     const displayName = name.value.trim();
     if (displayName.length < 2 || displayName.length > 24) {
-      status.textContent = 'Your display name must be 2 to 24 characters.';
+      status.textContent = 'Display names must be 2 to 24 characters.';
       return;
     }
     submit(event.submitter, () => client.auth.updateUser({data: {display_name: displayName}}), 'Display name saved.');
@@ -376,11 +377,11 @@ window.sprungwerkAccountReady = (async function installAccount() {
     const field = get('profile-email');
     const email = field.value.trim();
     if (email.toLowerCase() === user?.email?.toLowerCase()) {
-      status.textContent = 'You are already using this email address.';
+      status.textContent = 'This email address is already in use for this account.';
       return;
     }
     submit(event.submitter, () => client.auth.updateUser({email}, {emailRedirectTo: redirectUrl()}),
-      'Follow the links in your emails to confirm the change.').then(result => {if (result) field.value = '';});
+      'Open the confirmation links to confirm the change.').then(result => {if (result) field.value = '';});
   });
   get('account-password-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -405,7 +406,7 @@ window.sprungwerkAccountReady = (async function installAccount() {
     const {data, error} = await client.auth.getSession();
     status.textContent = error || callbackError || !data.session
       ? 'Could not use the login link. Request a new one in this browser.'
-      : recovery ? 'Set a new password.' : 'You are logged in.';
+      : recovery ? 'Set a new password.' : 'Signed in.';
     if (!error && !callbackError && data.session) {
       if (recovery) {
         showUser(data.session.user, data.session.access_token);

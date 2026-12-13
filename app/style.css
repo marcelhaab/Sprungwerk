@@ -452,7 +452,7 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 #correspondence-dialog::backdrop { background: #111911d9; }
 #correspondence-dialog [hidden], #versus-extra-fields label[hidden] { display: none; }
 #correspondence-dialog select { color: var(--ink); background: var(--bg); padding: 6px; border: 1px solid var(--line); }
-#correspondence-list { list-style: none; padding: 0; display: grid; gap: 7px; }
+.correspondence-list { list-style: none; padding: 0; display: grid; gap: 7px; }
 #correspondence-status { overflow-wrap: anywhere; }
 
 .group-race .opponent-marker {
