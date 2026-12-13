@@ -497,4 +497,5 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 #replay-timeline { display: grid; gap: 4px; margin-bottom: 8px; }
 
 #correspondence-history h4 { margin: 8px 0 5px; }
-#correspondence-history-date-note { color: var(--muted); font-size: .82rem; }
+#correspondence-lobby > details { margin-top: 8px; }
+#correspondence-lobby > details > summary { cursor: pointer; }
