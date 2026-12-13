@@ -7,12 +7,12 @@
 <title>Sprungwerk</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="spiel.webmanifest">
-<link rel="stylesheet" href="style.css?v=3.17.1">
-<script src="qrcode.js?v=3.17.1" defer></script>
-<script src="supabase.js?v=3.17.1" defer></script>
-<script src="account.js?v=3.17.1" defer></script>
-<script src="versus.js?v=3.17.1" defer></script>
-<script src="spiel.js?v=3.17.1" defer></script>
+<link rel="stylesheet" href="style.css?v=3.17.2">
+<script src="qrcode.js?v=3.17.2" defer></script>
+<script src="supabase.js?v=3.17.2" defer></script>
+<script src="account.js?v=3.17.2" defer></script>
+<script src="versus.js?v=3.17.2" defer></script>
+<script src="spiel.js?v=3.17.2" defer></script>
 </head>
 <body>
 <header class="top">
@@ -36,7 +36,7 @@
   <div id="home-screen" hidden>
     <section class="intro">
       <h1>Sprungwerk</h1>
-      <p>Capture all the pawns and reach the flag as fast as you can.</p>
+      <p>Capture all the pawns and reach the flag as fast as possible.</p>
     </section>
     <div class="home-grid">
       <section id="solo-setup" class="panel mode-setup" aria-labelledby="solo-title">
@@ -285,7 +285,7 @@
         <label><input id="ghost-enabled" type="checkbox" checked> Show ghost</label>
         <p id="ghost-description"></p>
       </section>
-      <section class="panel help"><h2>HOW TO PLAY</h2><p>Jump two squares in one direction and one across. Capture every pawn and reach the flag. Purple tiles marked 1 disappear when you leave them.</p></section>
+      <section class="panel help"><h2>HOW TO PLAY</h2><p>Jump two squares in one direction and one across. Capture every pawn and reach the flag. Purple tiles marked 1 disappear after the knight leaves them.</p></section>
     </aside>
   </div>
   <p id="status" role="status"></p>
@@ -318,8 +318,21 @@
         <label>Number of maps <input id="correspondence-count" type="number" min="1" max="50" value="5" required></label>
         <button class="secondary">Create challenge</button>
       </form>
-      <h3>Your challenges</h3>
-      <ul id="correspondence-list"></ul>
+      <section aria-labelledby="correspondence-pending-title">
+        <h3 id="correspondence-pending-title">Pending acceptance</h3>
+        <p id="correspondence-pending-empty">No invitations awaiting acceptance.</p>
+        <ul class="correspondence-list" id="correspondence-pending"></ul>
+      </section>
+      <section aria-labelledby="correspondence-active-title">
+        <h3 id="correspondence-active-title">In progress</h3>
+        <p id="correspondence-active-empty">No ongoing challenges.</p>
+        <ul class="correspondence-list" id="correspondence-active"></ul>
+      </section>
+      <details>
+        <summary>History <span id="correspondence-history-count"></span></summary>
+        <p id="correspondence-history-empty">No completed challenges.</p>
+        <ul class="correspondence-list" id="correspondence-history"></ul>
+      </details>
     </div>
     <div id="correspondence-detail" hidden>
       <p id="correspondence-progress"></p>
@@ -336,7 +349,7 @@
   </dialog>
   <dialog id="account-dialog" aria-labelledby="account-title">
     <div class="account-head">
-      <h2 id="account-title">Your account</h2>
+      <h2 id="account-title">Account</h2>
       <form method="dialog"><button class="secondary" aria-label="Close account">×</button></form>
     </div>
     <p id="account-status" role="status"></p>

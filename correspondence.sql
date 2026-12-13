@@ -89,7 +89,7 @@ begin
         cardinality(host_times) as host_done, cardinality(guest_times) as guest_done, created_at
       from public.sprungwerk_correspondence
       where host = p_account or guest = p_account
-      order by created_at desc limit 100
+      order by created_at desc
     ) challenge), '[]'::jsonb);
   end if;
   if p_action = 'create' then

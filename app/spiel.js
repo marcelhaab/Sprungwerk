@@ -449,7 +449,7 @@ if (typeof document !== 'undefined') {
         collision = true;
         position = course.start;
         recording.push({cell: position, at: now - started});
-        get('status').textContent = 'A red piece caught you. Back to the start!';
+        get('status').textContent = 'Caught by a red piece. Back to the start!';
       }
     }
     soloPatrolTick = step;
@@ -531,7 +531,7 @@ if (typeof document !== 'undefined') {
       }
       if (Number.isInteger(result.place)) {
         dailyResult.textContent = 'This run: #' + result.place + ' on the leaderboard' +
-          (result.bestPlace < result.place ? ' · Your best: #' + result.bestPlace : '');
+          (result.bestPlace < result.place ? ' · Personal best: #' + result.bestPlace : '');
       } else {
         dailyResult.textContent = 'Time saved. Rank currently unavailable.';
       }
@@ -588,7 +588,7 @@ if (typeof document !== 'undefined') {
       render(false);
     }
     const result = race.winner === null ? ''
-      : race.winner === race.player.id ? 'You won!' : versusWinnerName(race) + ' won.';
+      : versusWinnerName(race) + ' won!';
     let text = '';
     if (race.setup) text += race.host ? 'Editing room settings.' : 'The host is editing room settings.';
     else if (race.opponents.length + 1 < race.capacity) text += 'Waiting for players (' + (race.opponents.length + 1) + '/' + race.capacity + ').';
@@ -599,12 +599,12 @@ if (typeof document !== 'undefined') {
       if (!race.complete && race.player.finishedAt === null && !race.player.gaveUp) {
         text = hitAtMove === race.player.moves ? 'Opponent finished · Back to start!' : 'Opponent finished. Keep going!';
       } else if (!get('versus-result').open) {
-        text = race.player.gaveUp ? 'You forfeited.' : race.capacity === 2 && race.opponent?.gaveUp ? 'Your opponent forfeited.' : result;
+        text = race.player.gaveUp ? race.player.name + ' forfeited.' : race.capacity === 2 && race.opponent?.gaveUp ? race.opponent.name + ' forfeited.' : result;
         const gap = versusTimeGap(race);
         if (gap) text += ' · ' + gap;
       }
     }
-    if (ready && !result && hitAtMove === race.player.moves && !race.player.gaveUp && !race.ended) text += ' · A red piece caught you!';
+    if (ready && !result && hitAtMove === race.player.moves && !race.player.gaveUp && !race.ended) text += ' · Caught by a red piece!';
     if (race.ended) text = 'The room was closed. Open Versus to start another race.';
     const message = get('versus-message');
     if (!message.dataset.offline && message.textContent !== text) message.textContent = text;
@@ -668,7 +668,7 @@ if (typeof document !== 'undefined') {
     const best = ranked ? rankedBest : records[recordId()];
     get('best').hidden = versus || Boolean(correspondenceRun) || (ranked && best == null);
     get('best').textContent = best == null ? 'Personal best —' :
-      (ranked ? 'Your ranked best ' : 'Personal best ') + format(best);
+      (ranked ? 'Ranked best ' : 'Personal best ') + format(best);
     updateTime();
 
     get('medals').replaceChildren(...medalLimits().map(({name, color, seconds}) => {
@@ -686,7 +686,7 @@ if (typeof document !== 'undefined') {
     get('ghost-description').textContent = ghostFinish
       ? 'Previous ghost (' + (rankedGhostId ? 'ranked' : 'local') + '): ' +
         format(ghostFinish.at)
-      : 'Finish a run to unlock your ghost.';
+      : 'Finish a run to unlock a ghost.';
 
     const lockedBoard = finished || (versus ? !raceReady : countdown);
     const legal = lockedBoard ? [] : neighbors(position, course);
@@ -754,7 +754,7 @@ if (typeof document !== 'undefined') {
     if (soloRun || correspondenceRun) soloMoves.push([cell, Math.floor(elapsed)]);
     moves++;
     remainingPawns.delete(position);
-    get('status').textContent = hit ? 'A red piece caught you. Back to the start!' : '';
+    get('status').textContent = hit ? 'Caught by a red piece. Back to the start!' : '';
     if (position === course.goal && remainingPawns.size > 0) {
       get('status').textContent = 'Capture all the pawns first.';
     }
@@ -767,9 +767,9 @@ if (typeof document !== 'undefined') {
       let comparison = '';
       if (reference !== undefined && ghostToggle.checked) {
         const difference = Math.round((elapsed - reference) / 10) / 100;
-        comparison = difference === 0 ? ' · Tied with your ghost'
+        comparison = difference === 0 ? ' · Tied with the ghost'
           : ' · ' + Math.abs(difference).toFixed(2).replace('.', ',') + ' s ' +
-            (difference < 0 ? 'ahead of' : 'behind') + ' your ghost';
+            (difference < 0 ? 'ahead of' : 'behind') + ' the ghost';
       }
       if (!officialRun && !correspondenceRun && (reference === undefined || elapsed < reference)) {
         ghosts[id] = recording;
@@ -792,7 +792,7 @@ if (typeof document !== 'undefined') {
         finishPending = true;
         get('status').textContent = '';
         get('run-result-stats').textContent = jumpsLabel();
-        dailyResult.textContent = 'Saving your time…';
+        dailyResult.textContent = 'Saving time…';
         const route = dailyRun ? recording.slice(1).map(move => move.cell) : soloMoves;
         void saveTimedRun(officialRun, route, runGeneration, id);
       } else {
@@ -1000,9 +1000,10 @@ if (typeof document !== 'undefined') {
     get('correspondence-title').textContent = complete ? 'Challenge complete!' : 'Correspondence';
     challengeLobby.hidden = true;
     challengeDetail.hidden = false;
-    const opponent = data.host ? data.guestName : data.hostName;
+    const ownName = (data.host ? data.hostName : data.guestName) || window.sprungwerkAccount?.displayName?.() || 'Player';
+    const opponent = (data.host ? data.guestName : data.hostName) || 'Opponent';
     const ownDone = data.host ? data.hostDone : data.guestDone;
-    get('correspondence-progress').textContent = (opponent || 'Waiting for opponent') + ' · ' +
+    get('correspondence-progress').textContent = ownName + ' vs ' + opponent + ' · ' +
       ownDone + '/' + data.count + ' maps played' + (data.accepted ? '' : ' · Awaiting acceptance');
     get('correspondence-join').hidden = data.host || data.accepted;
     get('correspondence-start').hidden = !(data.host || data.accepted) || ownDone >= data.count;
@@ -1026,9 +1027,9 @@ if (typeof document !== 'undefined') {
     }
     const ownWins = data.host ? hostWins : guestWins;
     const otherWins = data.host ? guestWins : hostWins;
-    const outcome = ownWins === otherWins ? 'Draw' : ownWins > otherWins ? 'You won!' : opponent + ' won';
+    const outcome = ownWins === otherWins ? 'Draw' : (ownWins > otherWins ? ownName : opponent) + ' won!';
     get('correspondence-score').textContent = data.results.length ?
-      (complete ? outcome + ' · ' : '') + 'Maps won (you–opponent): ' + ownWins + '–' + otherWins : '';
+      (complete ? outcome + ' · ' : '') + 'Maps won (' + ownName + '–' + opponent + '): ' + ownWins + '–' + otherWins : '';
     get('correspondence-elo').textContent = complete ?
       (data.elo ? sizeLabels[data.size] + ' Elo: ' + signedElo(eloTotal) : 'Unranked challenge') : '';
   }
@@ -1052,20 +1053,29 @@ if (typeof document !== 'undefined') {
         if (request !== challengeViewRequest || !challengeDialog.open) return;
         displayChallenge(challenge);
       } else {
-        const list = get('correspondence-list');
         const challenges = await challengeRequest('list');
         if (request !== challengeViewRequest || !challengeDialog.open) return;
-        list.replaceChildren();
+        const groups = {pending: [], active: [], history: []};
         for (const challenge of challenges) {
-          const row = document.createElement('li');
-          const button = document.createElement('button');
-          button.className = 'secondary';
-          button.textContent = challenge.host_name + ' vs ' + (challenge.guest_name || '…') +
-            ' · ' + challenge.host_done + '/' + challenge.guest_done + ' of ' + challenge.count +
-            (challenge.accepted ? '' : ' · Pending');
-          button.onclick = () => void openChallenge(challenge.id);
-          row.append(button);
-          list.append(row);
+          const complete = challenge.host_done === challenge.count && challenge.guest_done === challenge.count;
+          groups[!challenge.accepted ? 'pending' : complete ? 'history' : 'active'].push(challenge);
+        }
+        get('correspondence-history-count').textContent = '(' + groups.history.length + ')';
+        for (const [group, entries] of Object.entries(groups)) {
+          const list = get('correspondence-' + group);
+          list.replaceChildren();
+          get(list.id + '-empty').hidden = entries.length > 0;
+          for (const challenge of entries) {
+            const row = document.createElement('li');
+            const button = document.createElement('button');
+            button.className = 'secondary';
+            const host = challenge.host_name + ' (' + challenge.host_done + '/' + challenge.count + ')';
+            const guest = (challenge.guest_name || 'Opponent pending') + ' (' + challenge.guest_done + '/' + challenge.count + ')';
+            button.textContent = host + ' vs ' + guest;
+            button.onclick = () => void openChallenge(challenge.id);
+            row.append(button);
+            list.append(row);
+          }
         }
         challengeLobby.hidden = false;
         const picker = get('correspondence-friend');
@@ -1176,7 +1186,7 @@ if (typeof document !== 'undefined') {
   async function saveChallengeRun(run, route, generation) {
     finishPending = true;
     dailyResult.hidden = false;
-    dailyResult.textContent = 'Saving your time…';
+    dailyResult.textContent = 'Saving time…';
     const retry = get('run-save-challenge');
     retry.hidden = true;
     try {
