@@ -495,3 +495,6 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 }
 .replay-ghost.replay-player-1 { place-self: end; background: #653858; }
 #replay-timeline { display: grid; gap: 4px; margin-bottom: 8px; }
+
+#correspondence-history h4 { margin: 8px 0 5px; }
+#correspondence-history-date-note { color: var(--muted); font-size: .82rem; }

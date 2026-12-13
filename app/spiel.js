@@ -1155,6 +1155,42 @@ if (typeof document !== 'undefined') {
     play();
   }
 
+  function challengeListRow(challenge) {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    button.className = 'secondary';
+    const host = challenge.host_name + ' (' + challenge.host_done + '/' + challenge.count + ')';
+    const guest = (challenge.guest_name || 'Opponent pending') + ' (' + challenge.guest_done + '/' + challenge.count + ')';
+    const score = challenge.accepted && Number.isInteger(challenge.host_wins) ?
+      ' · Score ' + challenge.host_wins + '–' + challenge.guest_wins : '';
+    button.textContent = host + ' vs ' + guest + score;
+    button.onclick = () => void openChallenge(challenge.id);
+    row.append(button);
+    return row;
+  }
+
+  function showChallengeHistory(list, entries) {
+    const dateOf = challenge => Date.parse(challenge.completed_at || challenge.created_at);
+    const sorted = [...entries].sort((a, b) => (dateOf(b) || 0) - (dateOf(a) || 0));
+    const days = new Map();
+    for (const challenge of sorted) {
+      const timestamp = dateOf(challenge);
+      const day = Number.isFinite(timestamp) ? historyDate.format(timestamp) : 'Date unavailable';
+      if (!days.has(day)) {
+        const group = document.createElement('li');
+        const title = document.createElement('h4');
+        const matches = document.createElement('ul');
+        title.textContent = day;
+        matches.className = 'correspondence-list';
+        group.append(title, matches);
+        list.append(group);
+        days.set(day, matches);
+      }
+      days.get(day).append(challengeListRow(challenge));
+    }
+    get('correspondence-history-date-note').hidden = !entries.some(entry => !entry.completed_at && entry.created_at);
+  }
+
   async function openChallenge(id) {
     const request = ++challengeViewRequest;
     await window.sprungwerkAccountReady;
@@ -1187,19 +1223,8 @@ if (typeof document !== 'undefined') {
           const list = get('correspondence-' + group);
           list.replaceChildren();
           get(list.id + '-empty').hidden = entries.length > 0;
-          for (const challenge of entries) {
-            const row = document.createElement('li');
-            const button = document.createElement('button');
-            button.className = 'secondary';
-            const host = challenge.host_name + ' (' + challenge.host_done + '/' + challenge.count + ')';
-            const guest = (challenge.guest_name || 'Opponent pending') + ' (' + challenge.guest_done + '/' + challenge.count + ')';
-            const score = challenge.accepted && Number.isInteger(challenge.host_wins) ?
-              ' · Score ' + challenge.host_wins + '–' + challenge.guest_wins : '';
-            button.textContent = host + ' vs ' + guest + score;
-            button.onclick = () => void openChallenge(challenge.id);
-            row.append(button);
-            list.append(row);
-          }
+          if (group === 'history') showChallengeHistory(list, entries);
+          else list.append(...entries.map(challengeListRow));
         }
         challengeLobby.hidden = false;
         const picker = get('correspondence-friend');
