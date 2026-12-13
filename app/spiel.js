@@ -784,6 +784,7 @@ if (typeof document !== 'undefined') {
       get('run-challenge').hidden = !correspondenceRun;
       get('run-challenge-next').hidden = true;
       get('run-opponent-result').hidden = true;
+      get('run-match-score').hidden = true;
       get('run-challenge').textContent = 'View challenge';
       get('run-save-challenge').hidden = true;
       dailyResult.hidden = !officialRun;
@@ -999,6 +1000,16 @@ if (typeof document !== 'undefined') {
   const challengeComplete = data => data.hostDone === data.count && data.guestDone === data.count;
   const signedElo = points => (points > 0 ? '+' : '') + points;
 
+  function challengeScore(results) {
+    let hostWins = 0;
+    let guestWins = 0;
+    for (const [host, guest] of results) {
+      hostWins += Number(host < guest);
+      guestWins += Number(guest < host);
+    }
+    return [hostWins, guestWins];
+  }
+
   function displayChallenge(data) {
     closeReplay();
     challengeView = data;
@@ -1016,12 +1027,9 @@ if (typeof document !== 'undefined') {
     get('correspondence-copy').hidden = !data.host || data.accepted;
     const list = get('correspondence-results');
     list.replaceChildren();
-    let hostWins = 0;
-    let guestWins = 0;
+    const [hostWins, guestWins] = challengeScore(data.results);
     let eloTotal = 0;
     for (const [index, [host, guest]] of data.results.entries()) {
-      hostWins += Number(host < guest);
-      guestWins += Number(guest < host);
       const row = document.createElement('li');
       row.textContent = data.host ? format(host) + ' vs ' + format(guest) : format(guest) + ' vs ' + format(host);
       const points = data.host ? data.elo?.[index]?.hostDelta : data.elo?.[index]?.guestDelta;
@@ -1285,6 +1293,11 @@ if (typeof document !== 'undefined') {
     try {
       const data = await challengeRequest('view', {id:run.id});
       if (generation !== runGeneration || !runResult.open) return;
+      const [hostWins, guestWins] = challengeScore(data.results);
+      const score = get('run-match-score');
+      score.textContent = 'Match score: ' + (data.hostName || 'Host') + ' ' + hostWins + '–' +
+        guestWins + ' ' + (data.guestName || 'Opponent');
+      score.hidden = false;
       const pair = data.results[run.index - 1];
       if (pair) {
         const [own, other] = data.host ? pair : [pair[1], pair[0]];
