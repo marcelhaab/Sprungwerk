@@ -40,3 +40,5 @@ Ab Version 3.17.6: Führe `correspondence.sql` erneut aus, damit neue Abschlüss
 Ab Version 3.18.0: Führe zuerst die aktualisierte `correspondence.sql` und dann `head-to-head.sql` aus. Die Freundesbilanz zählt gewonnene Maps oder Live-Runden. Frühere gewertete Live-Runden ohne Moduskennzeichnung erscheinen separat. Ungewertete Live-Runden werden ab diesem Update erfasst.
 
 Ab Version 3.18.1: Führe die aktualisierte `correspondence.sql` erneut aus, damit offene eingehende Einladungen im Spiel angezeigt werden.
+
+Für Correspondence-Accuracy im Profil zuerst die aktualisierte `accuracy.sql` und dann `correspondence.sql` ausführen. Neue gewertete Correspondence-Versuche zählen pro Map-Größe unter **Versus**, auch wenn der Gegner noch nicht fertig ist. Ältere Läufe werden nicht nachträglich eingetragen, da pro Map kein verlässlicher Start- oder Abschlusszeitpunkt gespeichert wurde.

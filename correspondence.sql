@@ -85,6 +85,7 @@ declare
   v_start bigint;
   v_now bigint := floor(extract(epoch from clock_timestamp()) * 1000);
   v_received bigint;
+  v_accuracy_id uuid;
   v_id uuid := (p_data->>'id')::uuid;
   v_guest uuid := (p_data->>'guest')::uuid;
 begin
@@ -172,6 +173,12 @@ begin
       set host_start = case when v_host then v_start else host_start end,
         guest_start = case when v_host then guest_start else v_start end where id = c.id;
     end if;
+    if to_regprocedure('public.sprungwerk_accuracy_start(uuid,uuid,text,text,text)') is not null then
+      v_accuracy_id := md5('correspondence-accuracy:' || c.id || ':' || p_account || ':' || v_index || ':' || v_start)::uuid;
+      perform public.sprungwerk_accuracy_start(
+        v_accuracy_id,p_account,'versus',c.size,'v1-' || c.size || '-' || c.seeds[v_index]
+      );
+    end if;
     return jsonb_build_object('index',v_index,'seed',c.seeds[v_index],'size',c.size,'start',v_start,'now',v_now,'count',cardinality(c.seeds));
   end if;
   if p_action = 'attempt' then
@@ -204,6 +211,11 @@ begin
       host_start = case when v_host then null else host_start end,
       guest_start = case when v_host then guest_start else null end
     where id = c.id returning * into c;
+    if p_data->>'extraJumps' is not null
+      and to_regprocedure('public.sprungwerk_accuracy_finish(uuid,integer)') is not null then
+      v_accuracy_id := md5('correspondence-accuracy:' || c.id || ':' || p_account || ':' || v_index || ':' || v_start)::uuid;
+      perform public.sprungwerk_accuracy_finish(v_accuracy_id,(p_data->>'extraJumps')::integer);
+    end if;
   end if;
   if c.rated and p_action in ('finish','view')
     and coalesce(jsonb_array_length(c.elo_results),0) < least(cardinality(c.host_times),cardinality(c.guest_times)) then
