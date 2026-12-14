@@ -1034,12 +1034,54 @@ function installRatingHistory(id, sizePicker, profileRequest) {
     return data;
   }
 
+  let loadedScoreKey = null;
+  let scoreRequest = 0;
+  async function paintHeadToHead(friend, own) {
+    const section = get('player-head-to-head');
+    const key = friend ? own + ':' + friend : null;
+    if (loadedScoreKey === key) return;
+    loadedScoreKey = key;
+    const request = ++scoreRequest;
+    section.hidden = true;
+    if (!friend) return;
+    try {
+      const token = await window.sprungwerkAccount.accessToken();
+      if (!token || request !== scoreRequest) return;
+      const response = await fetch('/api/head-to-head?id=' + encodeURIComponent(friend), {
+        headers:{Authorization:'Bearer ' + token}, signal:AbortSignal.timeout(6000)
+      });
+      if (!response.ok || request !== scoreRequest) return;
+      const {scores} = await response.json();
+      if (request !== scoreRequest) return;
+      const rows = get('player-head-to-head-score');
+      rows.replaceChildren();
+      for (const [mode, label] of [['ranked','Ranked'],['quick','Quick play'],['private','Private rooms'],
+        ['correspondence','Correspondence'],['earlier-rated','Earlier rated games']]) {
+        if (mode === 'earlier-rated' && !scores[mode]) continue;
+        const row = document.createElement('div');
+        const title = document.createElement('dt');
+        const score = document.createElement('dd');
+        title.textContent = label;
+        score.textContent = (scores[mode] || [0,0]).join('–');
+        row.append(title, score);
+        rows.append(row);
+      }
+      const title = section.querySelector('h3');
+      const self = window.sprungwerkAccount.displayName?.() || 'Player';
+      title.textContent = 'Head-to-head · ' + self + ' vs ' + get('player-title').textContent;
+      section.hidden = false;
+    } catch {
+      // The public part of the friend profile remains available.
+    }
+  }
+
   function paintFriendAction() {
     const own = window.sprungwerkAccount?.playerId();
     addFriend.hidden = !profileId || !own || profileId === own;
     challenge.hidden = addFriend.hidden;
-    if (addFriend.hidden) return;
     const state = friends.find(friend => friend.player_id === profileId)?.state;
+    void paintHeadToHead(!addFriend.hidden && state === 'friend' ? profileId : null, own);
+    if (addFriend.hidden) return;
     addFriend.textContent = state === 'incoming' ? 'Accept friend request'
       : state === 'friend' ? 'Friends' : state === 'sent' ? 'Friend request sent' : 'Add friend';
     addFriend.disabled = state === 'friend' || state === 'sent';

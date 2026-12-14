@@ -939,11 +939,13 @@ if (typeof document !== 'undefined') {
     }
   }
   const dailyBoardRequests = new Map();
-  get('daily-board-open').addEventListener('click', () => {
+  function openDailyLeaderboard() {
     const dialog = get('daily-board-dialog');
     if (!dialog.open) dialog.showModal();
     void loadDailyLeaderboard('daily-board');
-  });
+  }
+  get('daily-board-open').addEventListener('click', openDailyLeaderboard);
+  get('home-daily-board').addEventListener('click', openDailyLeaderboard);
   async function loadDailyLeaderboard(prefix, dayId) {
     const request = Symbol();
     dailyBoardRequests.set(prefix, request);
@@ -1022,6 +1024,7 @@ if (typeof document !== 'undefined') {
     const ownDone = data.host ? data.hostDone : data.guestDone;
     get('correspondence-progress').textContent = ownName + ' vs ' + opponent + ' · ' +
       ownDone + '/' + data.count + ' maps played' + (data.accepted ? '' : ' · Awaiting acceptance');
+    get('correspondence-rematch').hidden = !complete;
     get('correspondence-join').hidden = data.host || data.accepted;
     get('correspondence-start').hidden = !(data.host || data.accepted) || ownDone >= data.count;
     get('correspondence-copy').hidden = !data.host || data.accepted;
@@ -1236,6 +1239,10 @@ if (typeof document !== 'undefined') {
             for (const friend of data.friends || []) {
               if (friend.state === 'friend') picker.add(new Option(friend.display_name || 'Friend', friend.player_id));
             }
+            const available = new Set([...picker.options].map(option => option.value));
+            const recent = [...challenges].sort((a, b) => Date.parse(b.completed_at || b.created_at) -
+              Date.parse(a.completed_at || a.created_at)).find(challenge => available.has(challenge.opponent_id));
+            if (recent) picker.value = recent.opponent_id;
           }).catch(() => {});
       }
       challengeStatus.textContent = '';
@@ -1262,6 +1269,11 @@ if (typeof document !== 'undefined') {
       if (challengeDialog.open) displayChallenge(data);
     });
   };
+  get('correspondence-rematch').onclick = event => challengeAction(event.currentTarget, async () => {
+    const original = challengeView;
+    const rematch = await challengeRequest('rematch', {id:original.id});
+    if (challengeDialog.open && challengeView === original) displayChallenge(rematch);
+  });
   get('correspondence-join').onclick = event => challengeAction(event.currentTarget, async () => {
     const joined = await challengeRequest('join', {id: challengeView.id});
     if (challengeDialog.open) displayChallenge(joined);
@@ -1525,3 +1537,25 @@ if (typeof document !== 'undefined') {
     else if (sharedMap) startSolo(sharedMap.size, sharedMap.seed);
   }
 }
+
+if (typeof document !== 'undefined') for (const dialog of document.querySelectorAll('dialog')) {
+  function onBackdrop(event) {
+    if (event.target !== dialog || !dialog.matches(':modal')) return false;
+    const rect = dialog.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right ||
+      event.clientY < rect.top || event.clientY > rect.bottom;
+  }
+  let pressedBackdrop = false;
+  dialog.addEventListener('pointerdown', event => { pressedBackdrop = onBackdrop(event); });
+  dialog.addEventListener('click', event => {
+    if (pressedBackdrop && onBackdrop(event)) dialog.close();
+    pressedBackdrop = false;
+  });
+}
+
+if (typeof document !== 'undefined') document.addEventListener('click', event => {
+  for (const id of ['run-result', 'versus-result']) {
+    const result = document.getElementById(id);
+    if (result.open && !result.matches(':modal') && !result.contains(event.target)) result.close();
+  }
+}, true);
