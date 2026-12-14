@@ -38,3 +38,5 @@ Ab Version 3.17.4: Führe `correspondence.sql` erneut aus. Die normale Elo wird 
 Ab Version 3.17.6: Führe `correspondence.sql` erneut aus, damit neue Abschlüsse einen Zeitstempel erhalten. Für ältere abgeschlossene Challenges ohne Zeitstempel verwendet die Historie das Erstellungsdatum.
 
 Ab Version 3.18.0: Führe zuerst die aktualisierte `correspondence.sql` und dann `head-to-head.sql` aus. Die Freundesbilanz zählt gewonnene Maps oder Live-Runden. Frühere gewertete Live-Runden ohne Moduskennzeichnung erscheinen separat. Ungewertete Live-Runden werden ab diesem Update erfasst.
+
+Ab Version 3.18.1: Führe die aktualisierte `correspondence.sql` erneut aus, damit offene eingehende Einladungen im Spiel angezeigt werden.

@@ -425,15 +425,15 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 #versus-invite > button:first-child { margin-top: 6px; }
 #versus-series { font-size: .82rem; color: var(--muted); }
 
-#invite-notice {
+:is(#invite-notice, .game-notice) {
   position: fixed; z-index: 12; inset: 8px 8px auto auto;
   max-width: min(390px, calc(100vw - 16px)); padding: 8px;
   display: flex; align-items: center; gap: 6px; border-radius: 10px;
   border: 1px solid #75946a; background: #1b2b20; color: var(--lime);
   box-shadow: 0 4px 18px #0008; font-size: .83rem;
 }
-#invite-notice[hidden] { display: none; }
-#invite-notice .secondary { padding: 4px 8px; }
+:is(#invite-notice, .game-notice)[hidden] { display: none; }
+:is(#invite-notice, .game-notice) .secondary { padding: 4px 8px; }
 
 #versus-ready-status { color: var(--muted); font-size: .82rem; }
 :is(#versus-start, #versus-same-map)[aria-pressed="true"] { border-color: var(--lime); }
@@ -499,3 +499,16 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 #correspondence-lobby > details > summary { cursor: pointer; }
 
 #player-head-to-head { margin: 8px 0; }
+
+#correspondence-badge:not([hidden]) {
+  display: inline-block;
+  margin-inline-start: 4px;
+  min-width: 1.3em;
+  padding-inline: 4px;
+  border-radius: 12px;
+  background: var(--lime);
+  color: #172019;
+  font-variant-numeric: tabular-nums;
+}
+#correspondence-notice { inset: auto 8px 8px auto; }
+:is(.solo-live, .versus-live) #correspondence-notice { display: none; }

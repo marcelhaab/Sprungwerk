@@ -1180,6 +1180,11 @@ function installRatingHistory(id, sizePicker, profileRequest) {
     const attempt = ++friendsRequest;
     const data = await socialRequest('/api/friends', token);
     if (attempt !== friendsRequest || data.playerId !== window.sprungwerkAccount?.playerId()) return;
+    if (Array.isArray(data.correspondenceInvitations)) {
+      window.dispatchEvent(new CustomEvent('sprungwerk-correspondence-inbox', {
+        detail: {account: data.playerId, invitations: data.correspondenceInvitations}
+      }));
+    }
     const nextInvites = data.invitations || [];
     const changed = JSON.stringify([friends, invitations]) !== JSON.stringify([data.friends, nextInvites]);
     friends = data.friends;
@@ -1296,6 +1301,11 @@ function installRatingHistory(id, sizePicker, profileRequest) {
     if (!profileId) return;
     const incoming = friends.some(friend => friend.player_id === profileId && friend.state === 'incoming');
     void changeFriend(profileId, incoming ? 'accept' : 'request', profileStatus, addFriend);
+  });
+  window.addEventListener('sprungwerk-correspondence-accepted', () => {
+    void window.sprungwerkAccount?.accessToken().then(token => {
+      if (token) return loadFriends(token);
+    }).catch(() => {});
   });
   friendsButton.addEventListener('click', () => openFriends());
   window.addEventListener('sprungwerk-user-change', () => void refreshSocial());

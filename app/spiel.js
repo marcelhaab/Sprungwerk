@@ -1207,6 +1207,7 @@ if (typeof document !== 'undefined') {
     get('correspondence-title').textContent = 'Correspondence';
     challengeStatus.textContent = 'Loading challenges…';
     if (!challengeDialog.open) challengeDialog.showModal();
+    paintChallengeInbox();
     try {
       if (id) {
         const challenge = await challengeRequest('view', {id});
@@ -1251,7 +1252,56 @@ if (typeof document !== 'undefined') {
     }
   }
 
-  get('correspondence-open').onclick = () => void openChallenge(new URLSearchParams(location.search).get('challenge'));
+  const correspondenceBadge = get('correspondence-badge');
+  const correspondenceNotice = get('correspondence-notice');
+  let inboxAccount = null;
+  let inbox = [];
+  let activeInvitation = null;
+  const seenInvitations = new Set();
+
+  function paintChallengeInbox() {
+    correspondenceBadge.hidden = !inbox.length;
+    correspondenceBadge.textContent = inbox.length || '';
+    const button = get('correspondence-open');
+    if (inbox.length) button.setAttribute('aria-label', 'Correspondence, ' + inbox.length +
+      (inbox.length === 1 ? ' pending invitation' : ' pending invitations'));
+    else button.removeAttribute('aria-label');
+    activeInvitation = inbox.find(invite => !seenInvitations.has(invite.id)) ?? null;
+    correspondenceNotice.hidden = !activeInvitation || challengeDialog.open;
+    const message = activeInvitation ? 'Correspondence invitation from ' + activeInvitation.name : '';
+    const text = get('correspondence-notice-text');
+    if (text.textContent !== message) text.textContent = message;
+  }
+
+  window.addEventListener('sprungwerk-correspondence-inbox', event => {
+    const {account, invitations} = event.detail;
+    if (inboxAccount !== account) seenInvitations.clear();
+    inboxAccount = account;
+    inbox = invitations;
+    paintChallengeInbox();
+  });
+  window.addEventListener('sprungwerk-user-change', () => {
+    if (window.sprungwerkAccount?.playerId() === inboxAccount) return;
+    inboxAccount = null;
+    inbox = [];
+    seenInvitations.clear();
+    paintChallengeInbox();
+  });
+  challengeDialog.addEventListener('close', paintChallengeInbox);
+  for (const id of ['correspondence-notice-view', 'correspondence-notice-close']) {
+    get(id).onclick = () => {
+      if (!activeInvitation) return;
+      const invitation = activeInvitation.id;
+      seenInvitations.add(invitation);
+      paintChallengeInbox();
+      if (id === 'correspondence-notice-view') void openChallenge(invitation);
+    };
+  }
+  get('correspondence-open').onclick = () => {
+    const id = new URLSearchParams(location.search).get('challenge');
+    if (!id && inbox.length) get('correspondence-pending-options').open = true;
+    void openChallenge(id);
+  };
   get('correspondence-back').onclick = () => void openChallenge();
   function challengeAction(button, action) {
     if (button.disabled) return;
@@ -1276,6 +1326,9 @@ if (typeof document !== 'undefined') {
   });
   get('correspondence-join').onclick = event => challengeAction(event.currentTarget, async () => {
     const joined = await challengeRequest('join', {id: challengeView.id});
+    inbox = inbox.filter(invite => invite.id !== joined.id);
+    paintChallengeInbox();
+    window.dispatchEvent(new Event('sprungwerk-correspondence-accepted'));
     if (challengeDialog.open) displayChallenge(joined);
   });
   get('correspondence-copy').onclick = event => challengeAction(event.currentTarget, async () => {

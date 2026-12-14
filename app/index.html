@@ -7,12 +7,12 @@
 <title>Sprungwerk</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="spiel.webmanifest">
-<link rel="stylesheet" href="style.css?v=3.18.0">
-<script src="qrcode.js?v=3.18.0" defer></script>
-<script src="supabase.js?v=3.18.0" defer></script>
-<script src="account.js?v=3.18.0" defer></script>
-<script src="versus.js?v=3.18.0" defer></script>
-<script src="spiel.js?v=3.18.0" defer></script>
+<link rel="stylesheet" href="style.css?v=3.18.1">
+<script src="qrcode.js?v=3.18.1" defer></script>
+<script src="supabase.js?v=3.18.1" defer></script>
+<script src="account.js?v=3.18.1" defer></script>
+<script src="versus.js?v=3.18.1" defer></script>
+<script src="spiel.js?v=3.18.1" defer></script>
 </head>
 <body>
 <header class="top">
@@ -64,7 +64,7 @@
           <button class="secondary" type="button" aria-expanded="false" aria-controls="home-ranked-sizes">Ranked</button>
           <button class="secondary" type="button" aria-expanded="false" aria-controls="home-casual-sizes">Quick play</button>
           <button id="versus-toggle" class="secondary" type="button">Private room</button>
-          <button id="correspondence-open" class="secondary" type="button">Correspondence</button>
+          <button id="correspondence-open" class="secondary" type="button">Correspondence <span id="correspondence-badge" hidden></span></button>
         </div>
         <div id="home-ranked-sizes" class="size-buttons" role="group" aria-label="Ranked map size" hidden>
           <button class="secondary" type="button" data-match-mode="ranked" data-size="small">Small</button>
@@ -328,7 +328,7 @@
         <p id="correspondence-active-empty">No ongoing challenges.</p>
         <ul class="correspondence-list" id="correspondence-active"></ul>
       </details>
-      <details>
+      <details id="correspondence-pending-options">
         <summary>Pending acceptance</summary>
         <p id="correspondence-pending-empty">No invitations awaiting acceptance.</p>
         <ul class="correspondence-list" id="correspondence-pending"></ul>
@@ -521,6 +521,11 @@
       <p id="player-friend-status" role="status"></p>
     </div>
   </dialog>
+  <aside id="correspondence-notice" class="game-notice" hidden aria-label="Correspondence invitation">
+    <span id="correspondence-notice-text" role="status"></span>
+    <button id="correspondence-notice-view" class="secondary" type="button">View</button>
+    <button id="correspondence-notice-close" class="secondary" type="button" aria-label="Dismiss correspondence notice">×</button>
+  </aside>
   <aside id="invite-notice" hidden aria-label="Race invitation">
     <span id="invite-notice-text" role="status"></span>
     <button id="invite-notice-view" class="secondary" type="button">View</button>

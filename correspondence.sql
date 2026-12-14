@@ -88,6 +88,10 @@ declare
   v_id uuid := (p_data->>'id')::uuid;
   v_guest uuid := (p_data->>'guest')::uuid;
 begin
+  if p_action = 'inbox' then
+    return coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',host_name) order by created_at desc)
+      from public.sprungwerk_correspondence where guest = p_account and not accepted), '[]'::jsonb);
+  end if;
   if p_action = 'list' then
     return coalesce((select jsonb_agg(to_jsonb(challenge) order by created_at desc) from (
       select id, size, cardinality(seeds) as count, accepted, host_name, guest_name,
