@@ -20,6 +20,7 @@ alter table public.sprungwerk_correspondence
   add column if not exists rated boolean,
   add column if not exists elo_results jsonb,
   add column if not exists completed_at timestamptz,
+  add column if not exists rematch_of uuid,
   add column if not exists host_replays jsonb not null default '{}',
   add column if not exists guest_replays jsonb not null default '{}';
 -- Preserve the unranked status of challenges completed before this migration.
@@ -32,6 +33,7 @@ alter table public.sprungwerk_correspondence alter column rated set not null;
 alter table public.sprungwerk_correspondence enable row level security;
 revoke all on public.sprungwerk_correspondence from public, anon, authenticated;
 grant select, insert, update on public.sprungwerk_correspondence to service_role;
+create unique index if not exists correspondence_rematch on public.sprungwerk_correspondence(host, rematch_of);
 create index if not exists correspondence_host on public.sprungwerk_correspondence(host, created_at desc);
 create index if not exists correspondence_guest on public.sprungwerk_correspondence(guest, created_at desc);
 
@@ -90,7 +92,8 @@ begin
     return coalesce((select jsonb_agg(to_jsonb(challenge) order by created_at desc) from (
       select id, size, cardinality(seeds) as count, accepted, host_name, guest_name,
         cardinality(host_times) as host_done, cardinality(guest_times) as guest_done,
-        score.host_wins, score.guest_wins, created_at, completed_at
+        score.host_wins, score.guest_wins, created_at, completed_at,
+        case when host = p_account then guest else host end as opponent_id
       from public.sprungwerk_correspondence
       cross join lateral (
         select count(*) filter (where host_times[i] < guest_times[i]) as host_wins,
@@ -100,6 +103,27 @@ begin
       where host = p_account or guest = p_account
       order by created_at desc
     ) challenge), '[]'::jsonb);
+  end if;
+  if p_action = 'rematch' then
+    select * into c from public.sprungwerk_correspondence where id = v_id
+      and p_account in (host,guest) and accepted
+      and least(cardinality(host_times),cardinality(guest_times)) = cardinality(seeds);
+    if not found then
+      return jsonb_build_object('error','Finish the challenge before starting a rematch.');
+    end if;
+    perform pg_advisory_xact_lock(hashtextextended(p_account::text, 41));
+    select id into v_id from public.sprungwerk_correspondence where host = p_account and rematch_of = c.id;
+    if not found then
+      if (select count(*) from public.sprungwerk_correspondence where host = p_account and created_at > now() - interval '24 hours') >= 25 then
+        return jsonb_build_object('error','Daily challenge creation limit reached.');
+      end if;
+      insert into public.sprungwerk_correspondence(host,guest,host_name,size,seeds,rematch_of)
+      values (p_account,case when p_account = c.host then c.guest else c.host end,p_data->>'name',c.size,
+        array(select value::bigint from jsonb_array_elements_text(p_data->'seeds') with ordinality as entries(value, position)
+          where not value::bigint = any(c.seeds) order by position limit cardinality(c.seeds)),c.id)
+      returning id into v_id;
+    end if;
+    return public.sprungwerk_correspondence_action(p_account,'view',jsonb_build_object('id',v_id));
   end if;
   if p_action = 'create' then
     perform pg_advisory_xact_lock(hashtextextended(p_account::text, 41));

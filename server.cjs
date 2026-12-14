@@ -288,7 +288,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
       body: body && JSON.stringify(body), signal: AbortSignal.timeout(6000)
     }).then(response => {
       if (!response.ok) throw new Error('Ratings request failed: ' + response.status);
-      return response.json();
+      return response.text().then(body => body ? JSON.parse(body) : null);
     });
   }
 
@@ -359,7 +359,15 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
     if (room.winner !== null) return;
     room.winner = playerId;
     room.scores[playerId]++;
-    if (!isRated(room) || !ratingsEnabled) return;
+    if (!ratingsEnabled) return;
+    const account = room.accounts[playerId];
+    if (account && !account.guest) {
+      const mode = room.quick ? (room.quick.rated ? 'ranked' : 'quick') : 'private';
+      const rows = room.accounts.filter(other => other && !other.guest && other.id !== account.id)
+        .map(other => ({match_id: room.ratingMatch.id, winner_id: account.id, opponent_id: other.id, mode}));
+      if (rows.length) void ratingsRequest('sprungwerk_live_duels', rows).catch(() => {});
+    }
+    if (!isRated(room)) return;
     const winner = room.accounts[playerId];
     const loser = room.accounts[1 - playerId];
     const match = room.ratingMatch;
@@ -598,6 +606,11 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
       if (!uuidPattern.test(data.id || '')) return [400, {error: 'Invalid challenge ID.'}];
       params.id = data.id;
     }
+    if (action === 'rematch') {
+      const seeds = new Set();
+      while (seeds.size < 100) seeds.add(randomInt(1, 0x100000000));
+      params.seeds = [...seeds];
+    }
     const rpc = (operation, query) => ratingsRequest('rpc/sprungwerk_correspondence_action', {
       p_account: identity.id, p_action: operation, p_data: query
     });
@@ -682,7 +695,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
 
   async function handle(data, req) {
     const {action, code, token} = data;
-    if (['create', 'view', 'list', 'join', 'start', 'finish', 'replay'].some(operation => action === 'correspondence-' + operation)) return correspondence(data, req);
+    if (['create', 'view', 'list', 'join', 'start', 'finish', 'replay', 'rematch'].some(operation => action === 'correspondence-' + operation)) return correspondence(data, req);
     if (action === 'presence') return handlePresence(data, req);
     if (action === 'friend') return friendRequest(data, req);
     if (action === 'challenge-player') return createChallenge(data, req);
@@ -981,6 +994,22 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
         return respond(res, 200, {days});
       } catch {
         return respond(res, 503, {error: 'Accuracy is currently unavailable.'});
+      }
+    }
+    if (path === '/api/head-to-head' && req.method === 'GET') {
+      const opponent = url.searchParams.get('id') || '';
+      if (!uuidPattern.test(opponent)) return respond(res, 400, {error: 'Invalid player ID.'});
+      const identity = await verifiedIdentity(req);
+      if (identity.error) return respond(res, identity.status, {error: identity.error});
+      try {
+        const friends = await ratingsRequest('rpc/sprungwerk_friend_list', {p_account: identity.id});
+        if (!friends.some(friend => friend.state === 'friend' && friend.player_id === opponent)) {
+          return respond(res, 403, {error: 'Head-to-head is available for friends.'});
+        }
+        const scores = await ratingsRequest('rpc/sprungwerk_head_to_head', {p_account: identity.id, p_friend: opponent});
+        return respond(res, 200, {scores});
+      } catch {
+        return respond(res, 503, {error: 'Head-to-head is currently unavailable.'});
       }
     }
     if (path === '/api/player-profile' && req.method === 'GET') {

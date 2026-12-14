@@ -7,12 +7,12 @@
 <title>Sprungwerk</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="spiel.webmanifest">
-<link rel="stylesheet" href="style.css?v=3.17.7">
-<script src="qrcode.js?v=3.17.7" defer></script>
-<script src="supabase.js?v=3.17.7" defer></script>
-<script src="account.js?v=3.17.7" defer></script>
-<script src="versus.js?v=3.17.7" defer></script>
-<script src="spiel.js?v=3.17.7" defer></script>
+<link rel="stylesheet" href="style.css?v=3.18.0">
+<script src="qrcode.js?v=3.18.0" defer></script>
+<script src="supabase.js?v=3.18.0" defer></script>
+<script src="account.js?v=3.18.0" defer></script>
+<script src="versus.js?v=3.18.0" defer></script>
+<script src="spiel.js?v=3.18.0" defer></script>
 </head>
 <body>
 <header class="top">
@@ -60,10 +60,11 @@
       </section>
       <section class="panel mode-setup" aria-labelledby="home-versus-title">
         <h2 id="home-versus-title">Versus</h2>
-        <div class="home-actions home-actions-three">
+        <div class="home-actions">
           <button class="secondary" type="button" aria-expanded="false" aria-controls="home-ranked-sizes">Ranked</button>
           <button class="secondary" type="button" aria-expanded="false" aria-controls="home-casual-sizes">Quick play</button>
           <button id="versus-toggle" class="secondary" type="button">Private room</button>
+          <button id="correspondence-open" class="secondary" type="button">Correspondence</button>
         </div>
         <div id="home-ranked-sizes" class="size-buttons" role="group" aria-label="Ranked map size" hidden>
           <button class="secondary" type="button" data-match-mode="ranked" data-size="small">Small</button>
@@ -77,7 +78,6 @@
           <button class="secondary" type="button" data-match-mode="casual" data-size="large">Large</button>
           <button class="secondary" type="button" data-match-mode="casual" data-size="extra">Very large</button>
         </div>
-        <button id="correspondence-open" class="secondary" type="button">Correspondence</button>
       </section>
       <section id="daily-setup" class="panel mode-setup" aria-labelledby="daily-title">
         <h2 id="daily-title">Daily race</h2>
@@ -89,10 +89,11 @@
       </section>
       <section class="panel mode-setup" aria-labelledby="home-leaderboard-title">
         <h2 id="home-leaderboard-title">Leaderboards</h2>
-        <div id="home-leaderboards" class="home-actions home-actions-three">
+        <div id="home-leaderboards" class="home-actions">
           <button class="secondary" type="button" data-board="elo">Elo</button>
           <button class="secondary" type="button" data-board="medals">Medals</button>
           <button class="secondary" type="button" data-board="solo">Solo</button>
+          <button id="home-daily-board" class="secondary" type="button">Daily race</button>
         </div>
       </section>
     </div>
@@ -344,6 +345,7 @@
         <button id="correspondence-join" class="secondary" type="button" hidden>Accept challenge</button>
         <button id="correspondence-start" class="secondary" type="button" hidden>Play next map</button>
         <button id="correspondence-copy" class="secondary" type="button" hidden>Copy invite link</button>
+        <button id="correspondence-rematch" class="secondary" type="button" hidden>Rematch</button>
         <button id="correspondence-back" class="secondary" type="button">All challenges</button>
       </div>
       <ol id="correspondence-results"></ol>
@@ -478,6 +480,10 @@
     <div id="player-profile-content">
       <p id="player-status" role="status"></p>
       <div id="player-stats"></div>
+      <section id="player-head-to-head" class="profile-stats" hidden>
+        <h3>Head-to-head</h3>
+        <dl id="player-head-to-head-score"></dl>
+      </section>
       <details id="player-accuracy" hidden>
         <summary>Accuracy</summary>
         <p>Average extra jumps above the shortest valid route. Lower is better.</p>
