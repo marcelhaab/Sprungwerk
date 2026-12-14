@@ -7,12 +7,12 @@
 <title>Sprungwerk</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="spiel.webmanifest">
-<link rel="stylesheet" href="style.css?v=3.18.3">
-<script src="qrcode.js?v=3.18.3" defer></script>
-<script src="supabase.js?v=3.18.3" defer></script>
-<script src="account.js?v=3.18.3" defer></script>
-<script src="versus.js?v=3.18.3" defer></script>
-<script src="spiel.js?v=3.18.3" defer></script>
+<link rel="stylesheet" href="style.css?v=3.18.4">
+<script src="qrcode.js?v=3.18.4" defer></script>
+<script src="supabase.js?v=3.18.4" defer></script>
+<script src="account.js?v=3.18.4" defer></script>
+<script src="versus.js?v=3.18.4" defer></script>
+<script src="spiel.js?v=3.18.4" defer></script>
 </head>
 <body>
 <header class="top">
@@ -58,29 +58,89 @@
           </form>
         </details>
       </section>
-      <section class="panel mode-setup" aria-labelledby="home-versus-title">
-        <div class="versus-card-heading">
-          <h2 id="home-versus-title">Versus</h2>
-          <button id="home-versus-back" class="secondary" type="button" aria-label="Back to Versus modes" hidden>← Back</button>
+      <section class="panel mode-setup" aria-label="Versus">
+        <div id="home-versus-picker">
+          <div class="versus-card-heading">
+            <h2 id="home-versus-title">Versus</h2>
+            <button id="home-versus-back" class="secondary" type="button" aria-label="Back to Versus modes" hidden>← Back</button>
+          </div>
+          <div id="home-versus-modes" class="home-actions">
+            <button class="secondary" type="button" aria-controls="home-ranked-sizes">Ranked</button>
+            <button class="secondary" type="button" aria-controls="home-casual-sizes">Quick play</button>
+            <button id="versus-toggle" class="secondary" type="button">Private room</button>
+            <button id="correspondence-open" class="secondary" type="button">Correspondence <span id="correspondence-badge" hidden></span></button>
+          </div>
+          <div id="home-ranked-sizes" class="home-actions" role="group" aria-label="Ranked map size" hidden>
+            <button class="secondary" type="button" data-match-mode="ranked" data-size="small">Small</button>
+            <button class="secondary" type="button" data-match-mode="ranked" data-size="medium">Medium</button>
+            <button class="secondary" type="button" data-match-mode="ranked" data-size="large">Large</button>
+            <button class="secondary" type="button" data-match-mode="ranked" data-size="extra">Very large</button>
+          </div>
+          <div id="home-casual-sizes" class="home-actions" role="group" aria-label="Quick play map size" hidden>
+            <button class="secondary" type="button" data-match-mode="casual" data-size="small">Small</button>
+            <button class="secondary" type="button" data-match-mode="casual" data-size="medium">Medium</button>
+            <button class="secondary" type="button" data-match-mode="casual" data-size="large">Large</button>
+            <button class="secondary" type="button" data-match-mode="casual" data-size="extra">Very large</button>
+          </div>
         </div>
-        <div id="home-versus-modes" class="home-actions">
-          <button class="secondary" type="button" aria-controls="home-ranked-sizes">Ranked</button>
-          <button class="secondary" type="button" aria-controls="home-casual-sizes">Quick play</button>
-          <button id="versus-toggle" class="secondary" type="button">Private room</button>
-          <button id="correspondence-open" class="secondary" type="button">Correspondence <span id="correspondence-badge" hidden></span></button>
-        </div>
-        <div id="home-ranked-sizes" class="home-actions" role="group" aria-label="Ranked map size" hidden>
-          <button class="secondary" type="button" data-match-mode="ranked" data-size="small">Small</button>
-          <button class="secondary" type="button" data-match-mode="ranked" data-size="medium">Medium</button>
-          <button class="secondary" type="button" data-match-mode="ranked" data-size="large">Large</button>
-          <button class="secondary" type="button" data-match-mode="ranked" data-size="extra">Very large</button>
-        </div>
-        <div id="home-casual-sizes" class="home-actions" role="group" aria-label="Quick play map size" hidden>
-          <button class="secondary" type="button" data-match-mode="casual" data-size="small">Small</button>
-          <button class="secondary" type="button" data-match-mode="casual" data-size="medium">Medium</button>
-          <button class="secondary" type="button" data-match-mode="casual" data-size="large">Large</button>
-          <button class="secondary" type="button" data-match-mode="casual" data-size="extra">Very large</button>
-        </div>
+        <section id="correspondence-view" aria-labelledby="correspondence-title" hidden>
+          <div class="versus-card-heading">
+            <h2 id="correspondence-title" tabindex="-1">Correspondence</h2>
+            <button id="correspondence-home" class="secondary" type="button" aria-label="Back to Versus modes">← Back</button>
+          </div>
+          <p id="correspondence-status" role="status"></p>
+          <div id="correspondence-lobby">
+            <details id="correspondence-create-options">
+              <summary>Create challenge</summary>
+              <form id="correspondence-create" class="account-form">
+                <label>Opponent <select id="correspondence-friend"><option value="">Anyone with the invite link</option></select></label>
+                <label>Map size <select id="correspondence-size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="extra">Very large</option></select></label>
+                <label>Number of maps <input id="correspondence-count" type="number" min="1" max="50" value="5" required></label>
+                <button class="secondary">Create challenge</button>
+              </form>
+            </details>
+            <details>
+              <summary>In progress</summary>
+              <p id="correspondence-active-empty">No ongoing challenges.</p>
+              <ul class="correspondence-list" id="correspondence-active"></ul>
+            </details>
+            <details id="correspondence-pending-options">
+              <summary>Pending acceptance</summary>
+              <p id="correspondence-pending-empty">No invitations awaiting acceptance.</p>
+              <ul class="correspondence-list" id="correspondence-pending"></ul>
+            </details>
+            <details>
+              <summary>History <span id="correspondence-history-count"></span></summary>
+              <p id="correspondence-history-empty">No completed challenges.</p>
+              <ul class="correspondence-list" id="correspondence-history"></ul>
+            </details>
+          </div>
+          <div id="correspondence-detail" hidden>
+            <p id="correspondence-progress"></p>
+            <div class="versus-actions">
+              <button id="correspondence-join" class="secondary" type="button" hidden>Accept challenge</button>
+              <button id="correspondence-start" class="secondary" type="button" hidden>Play next map</button>
+              <button id="correspondence-copy" class="secondary" type="button" hidden>Copy invite link</button>
+              <button id="correspondence-rematch" class="secondary" type="button" hidden>Rematch</button>
+              <button id="correspondence-back" class="secondary" type="button">All challenges</button>
+            </div>
+            <ol id="correspondence-results"></ol>
+            <p id="correspondence-score"></p>
+            <p id="correspondence-elo"></p>
+          </div>
+          <section id="correspondence-replay" aria-labelledby="replay-title" hidden>
+            <h3 id="replay-title"></h3>
+            <div id="replay-players"></div>
+            <div id="replay-board" aria-label="Course replay"></div>
+            <label id="replay-timeline">Playback position <input id="replay-position" type="range" min="0" max="0" value="0" step="1"></label>
+            <div class="versus-actions">
+              <button id="replay-toggle" class="secondary" type="button">Pause</button>
+              <button id="replay-restart" class="secondary" type="button">Restart replay</button>
+              <button id="replay-back" class="secondary" type="button">Back to results</button>
+              <output aria-live="off" id="replay-time" for="replay-position"></output>
+            </div>
+          </section>
+        </section>
       </section>
       <section id="daily-setup" class="panel mode-setup" aria-labelledby="daily-title">
         <h2 id="daily-title">Daily race</h2>
@@ -100,64 +160,6 @@
         </div>
       </section>
     </div>
-    <section id="correspondence-view" class="panel mode-setup" aria-labelledby="correspondence-title" hidden>
-      <div class="versus-card-heading">
-        <h2 id="correspondence-title" tabindex="-1">Correspondence</h2>
-        <button id="correspondence-home" class="secondary" type="button" aria-label="Back to home">← Back</button>
-      </div>
-      <p id="correspondence-status" role="status"></p>
-      <div id="correspondence-lobby">
-        <details id="correspondence-create-options">
-          <summary>Create challenge</summary>
-          <form id="correspondence-create" class="account-form">
-            <label>Opponent <select id="correspondence-friend"><option value="">Anyone with the invite link</option></select></label>
-            <label>Map size <select id="correspondence-size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="extra">Very large</option></select></label>
-            <label>Number of maps <input id="correspondence-count" type="number" min="1" max="50" value="5" required></label>
-            <button class="secondary">Create challenge</button>
-          </form>
-        </details>
-        <details>
-          <summary>In progress</summary>
-          <p id="correspondence-active-empty">No ongoing challenges.</p>
-          <ul class="correspondence-list" id="correspondence-active"></ul>
-        </details>
-        <details id="correspondence-pending-options">
-          <summary>Pending acceptance</summary>
-          <p id="correspondence-pending-empty">No invitations awaiting acceptance.</p>
-          <ul class="correspondence-list" id="correspondence-pending"></ul>
-        </details>
-        <details>
-          <summary>History <span id="correspondence-history-count"></span></summary>
-          <p id="correspondence-history-empty">No completed challenges.</p>
-          <ul class="correspondence-list" id="correspondence-history"></ul>
-        </details>
-      </div>
-      <div id="correspondence-detail" hidden>
-        <p id="correspondence-progress"></p>
-        <div class="versus-actions">
-          <button id="correspondence-join" class="secondary" type="button" hidden>Accept challenge</button>
-          <button id="correspondence-start" class="secondary" type="button" hidden>Play next map</button>
-          <button id="correspondence-copy" class="secondary" type="button" hidden>Copy invite link</button>
-          <button id="correspondence-rematch" class="secondary" type="button" hidden>Rematch</button>
-          <button id="correspondence-back" class="secondary" type="button">All challenges</button>
-        </div>
-        <ol id="correspondence-results"></ol>
-        <p id="correspondence-score"></p>
-        <p id="correspondence-elo"></p>
-      </div>
-      <section id="correspondence-replay" aria-labelledby="replay-title" hidden>
-        <h3 id="replay-title"></h3>
-        <div id="replay-players"></div>
-        <div id="replay-board" aria-label="Course replay"></div>
-        <label id="replay-timeline">Playback position <input id="replay-position" type="range" min="0" max="0" value="0" step="1"></label>
-        <div class="versus-actions">
-          <button id="replay-toggle" class="secondary" type="button">Pause</button>
-          <button id="replay-restart" class="secondary" type="button">Restart replay</button>
-          <button id="replay-back" class="secondary" type="button">Back to results</button>
-          <output aria-live="off" id="replay-time" for="replay-position"></output>
-        </div>
-      </section>
-    </section>
   </div>
   <section class="panel versus" id="versus" hidden>
     <h2 id="versus-title">VERSUS · LIVE RACE</h2>

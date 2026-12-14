@@ -984,7 +984,7 @@ if (typeof document !== 'undefined') {
     }).catch(() => {});
   }
   const challengePanel = get('correspondence-view');
-  const homeModes = get('home-modes');
+  const versusPicker = get('home-versus-picker');
   const challengeStatus = get('correspondence-status');
   const challengeLobby = get('correspondence-lobby');
   const challengeDetail = get('correspondence-detail');
@@ -1074,7 +1074,7 @@ if (typeof document !== 'undefined') {
     challengeViewRequest++;
     closeReplay();
     challengePanel.hidden = true;
-    homeModes.hidden = false;
+    versusPicker.hidden = false;
     paintChallengeInbox();
   }
 
@@ -1215,12 +1215,13 @@ if (typeof document !== 'undefined') {
     get('correspondence-title').textContent = 'Correspondence';
     challengeStatus.textContent = 'Loading challenges…';
     const entering = challengePanel.hidden;
-    homeModes.hidden = true;
+    versusPicker.hidden = true;
     challengePanel.hidden = false;
     paintChallengeInbox();
     if (entering) {
-      get('correspondence-title').focus({preventScroll: true});
-      window.scrollTo(0, 0);
+      const title = get('correspondence-title');
+      title.focus({preventScroll: true});
+      title.scrollIntoView({block: 'nearest'});
     }
     try {
       if (id) {
@@ -1487,9 +1488,17 @@ if (typeof document !== 'undefined') {
     }
     window.scrollTo(0, 0);
   }
-  get('correspondence-home').addEventListener('click', event => {
-    goHome(event);
-    get('correspondence-open').focus({preventScroll: true});
+  get('correspondence-home').addEventListener('click', () => {
+    hideChallengeView();
+    const url = new URL(location.href);
+    if (url.searchParams.has('challenge')) {
+      url.searchParams.delete('challenge');
+      history.replaceState(history.state, '', url);
+    }
+    const opener = get('correspondence-open');
+    const target = opener.getClientRects().length ? opener : get('home-versus-back');
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: 'nearest'});
   });
   get('home-link').addEventListener('click', goHome);
   get('game-home').addEventListener('click', goHome);
