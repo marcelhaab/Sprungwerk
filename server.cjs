@@ -930,9 +930,14 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
       if (identity.error) return respond(res, identity.status, {error: identity.error});
       try {
         const online = activePresence();
-        const friends = (await ratingsRequest('rpc/sprungwerk_friend_list', {p_account: identity.id}))
-          .map(friend => ({...friend, online: friend.state === 'friend' && online.has(friend.player_id)}));
-        return respond(res, 200, {friends, invitations: openInvitations(identity.id), playerId: identity.id});
+        const [entries, correspondenceInvitations] = await Promise.all([
+          ratingsRequest('rpc/sprungwerk_friend_list', {p_account: identity.id}),
+          ratingsRequest('rpc/sprungwerk_correspondence_action', {
+            p_account: identity.id, p_action: 'inbox', p_data: {}
+          }).catch(() => undefined)
+        ]);
+        const friends = entries.map(friend => ({...friend, online: friend.state === 'friend' && online.has(friend.player_id)}));
+        return respond(res, 200, {friends, invitations: openInvitations(identity.id), correspondenceInvitations, playerId: identity.id});
       } catch {
         return respond(res, 503, {error: 'Friends are currently unavailable.'});
       }
