@@ -633,7 +633,10 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
         }
         const error = validateRun({map: run, start: run.start, noPatrol: true}, data.moves, received);
         if (error) return [400, {error}];
-        Object.assign(params, {start: run.start, received, moves: data.moves});
+        const course = makeCourse(run.seed, run.size, true);
+        Object.assign(params, {
+          start: run.start, received, moves: data.moves, extraJumps: extraJumps(course, data.moves.length)
+        });
       }
       const result = await rpc(action, params);
       return result.error ? [409, result] : [200, result];

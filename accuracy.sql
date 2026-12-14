@@ -14,6 +14,7 @@ create table if not exists public.sprungwerk_accuracy_attempts (
 
 alter table public.sprungwerk_accuracy_attempts enable row level security;
 revoke all on public.sprungwerk_accuracy_attempts from public, anon, authenticated;
+grant select, insert, update on public.sprungwerk_accuracy_attempts to service_role;
 create index if not exists sprungwerk_accuracy_seen
   on public.sprungwerk_accuracy_attempts (account_id, mode, map_id, started_at desc);
 create index if not exists sprungwerk_accuracy_completed
