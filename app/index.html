@@ -7,12 +7,12 @@
 <title>Sprungwerk</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="spiel.webmanifest">
-<link rel="stylesheet" href="style.css?v=3.18.1">
-<script src="qrcode.js?v=3.18.1" defer></script>
-<script src="supabase.js?v=3.18.1" defer></script>
-<script src="account.js?v=3.18.1" defer></script>
-<script src="versus.js?v=3.18.1" defer></script>
-<script src="spiel.js?v=3.18.1" defer></script>
+<link rel="stylesheet" href="style.css?v=3.18.2">
+<script src="qrcode.js?v=3.18.2" defer></script>
+<script src="supabase.js?v=3.18.2" defer></script>
+<script src="account.js?v=3.18.2" defer></script>
+<script src="versus.js?v=3.18.2" defer></script>
+<script src="spiel.js?v=3.18.2" defer></script>
 </head>
 <body>
 <header class="top">
@@ -59,20 +59,23 @@
         </details>
       </section>
       <section class="panel mode-setup" aria-labelledby="home-versus-title">
-        <h2 id="home-versus-title">Versus</h2>
-        <div class="home-actions">
-          <button class="secondary" type="button" aria-expanded="false" aria-controls="home-ranked-sizes">Ranked</button>
-          <button class="secondary" type="button" aria-expanded="false" aria-controls="home-casual-sizes">Quick play</button>
+        <div class="versus-card-heading">
+          <h2 id="home-versus-title">Versus</h2>
+          <button id="home-versus-back" class="secondary" type="button" aria-label="Back to Versus modes" hidden>← Back</button>
+        </div>
+        <div id="home-versus-modes" class="home-actions">
+          <button class="secondary" type="button" aria-controls="home-ranked-sizes">Ranked</button>
+          <button class="secondary" type="button" aria-controls="home-casual-sizes">Quick play</button>
           <button id="versus-toggle" class="secondary" type="button">Private room</button>
           <button id="correspondence-open" class="secondary" type="button">Correspondence <span id="correspondence-badge" hidden></span></button>
         </div>
-        <div id="home-ranked-sizes" class="size-buttons" role="group" aria-label="Ranked map size" hidden>
+        <div id="home-ranked-sizes" class="home-actions" role="group" aria-label="Ranked map size" hidden>
           <button class="secondary" type="button" data-match-mode="ranked" data-size="small">Small</button>
           <button class="secondary" type="button" data-match-mode="ranked" data-size="medium">Medium</button>
           <button class="secondary" type="button" data-match-mode="ranked" data-size="large">Large</button>
           <button class="secondary" type="button" data-match-mode="ranked" data-size="extra">Very large</button>
         </div>
-        <div id="home-casual-sizes" class="size-buttons" role="group" aria-label="Quick play map size" hidden>
+        <div id="home-casual-sizes" class="home-actions" role="group" aria-label="Quick play map size" hidden>
           <button class="secondary" type="button" data-match-mode="casual" data-size="small">Small</button>
           <button class="secondary" type="button" data-match-mode="casual" data-size="medium">Medium</button>
           <button class="secondary" type="button" data-match-mode="casual" data-size="large">Large</button>

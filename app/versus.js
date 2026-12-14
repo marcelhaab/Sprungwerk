@@ -411,21 +411,37 @@ function installVersus(game) {
     await request('quick-search', {size}, token);
   }
 
-  const homeModeButtons = get('home-screen').querySelectorAll('[aria-controls^="home-"][aria-expanded]');
+  const homeModes = get('home-versus-modes');
+  const homeModeButtons = homeModes.querySelectorAll('[aria-controls]');
+  const backToModes = get('home-versus-back');
+  let selectedHomeMode = null;
+
+  function selectHomeMode(button) {
+    selectedHomeMode = button;
+    homeModes.hidden = Boolean(button);
+    backToModes.hidden = !button;
+    get('home-versus-title').textContent = button ? button.textContent : 'Versus';
+    for (const choice of homeModeButtons) {
+      get(choice.getAttribute('aria-controls')).hidden = choice !== button;
+    }
+  }
+
   for (const button of homeModeButtons) {
     button.addEventListener('click', () => {
-      const expand = button.getAttribute('aria-expanded') === 'false';
-      for (const choice of homeModeButtons) {
-        const selected = choice === button && expand;
-        choice.setAttribute('aria-expanded', String(selected));
-        get(choice.getAttribute('aria-controls')).hidden = !selected;
-      }
+      selectHomeMode(button);
+      get(button.getAttribute('aria-controls')).querySelector('button').focus({preventScroll: true});
     });
   }
+  backToModes.addEventListener('click', () => {
+    const previous = selectedHomeMode;
+    selectHomeMode(null);
+    previous?.focus({preventScroll: true});
+  });
 
   for (const button of document.querySelectorAll('[data-match-mode]')) {
     button.addEventListener('click', () => {
       const {matchMode, size} = button.dataset;
+      if (selectedHomeMode) selectHomeMode(null);
       stop();
       open(matchMode);
       void findOpponent(matchMode, size);
