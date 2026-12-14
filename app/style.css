@@ -252,14 +252,14 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 #game-home { display: none; }
 #account-elo, #versus-opponent, #account-profile-elo { color: var(--lime); font-size: .86rem; font-weight: 700; }
 [hidden].mode-setup, .versus-live #account-elo, .invited #account-elo { display: none; }
-#home-screen[hidden], .home-grid .size-buttons[hidden] { display: none; }
+#home-screen[hidden], .home-grid .home-actions[hidden] { display: none; }
 .home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .home-grid > section { min-width: 0; }
 .home-grid #solo-start-form { display: block; }
 .home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 7px; }
 .home-actions .secondary { min-height: 42px; padding-inline: 8px; }
 .home-actions [aria-expanded="true"] { border-color: var(--lime); color: var(--lime); }
-.home-actions + .size-buttons:not([hidden]), #daily-status:not([hidden]) { margin-top: 10px; }
+#daily-status:not([hidden]) { margin-top: 10px; }
 @media (max-width: 720px) { .home-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 .mode-setup h2 { font-size: 1.12rem; margin: 0 0 12px; }
 .mode-setup p { color: var(--muted); margin: 0 0 12px; }
@@ -512,3 +512,7 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 }
 #correspondence-notice { inset: auto 8px 8px auto; }
 :is(.solo-live, .versus-live) #correspondence-notice { display: none; }
+
+.versus-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.versus-card-heading h2 { margin: 0; }
+#home-versus-back { padding-block: 4px; min-height: 34px; }
