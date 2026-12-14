@@ -446,10 +446,8 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 .opponent-marker.second-opponent { background: #193644ed; color: #c4f6ff; border-color: #a7e8f7; box-shadow: 0 0 8px #8ce3ff8c; }
 #versus-capacity-note { color: var(--muted); font-size: .8rem; }
 
-#correspondence-dialog { width: min(475px, calc(100vw - 32px)); max-height: 85dvh; padding: 18px; border: 1px solid #75946a; border-radius: 14px; background: #1b2b20; color: var(--ink); }
-#correspondence-dialog::backdrop { background: #111911d9; }
-#correspondence-dialog [hidden], #versus-extra-fields label[hidden] { display: none; }
-#correspondence-dialog select { color: var(--ink); background: var(--bg); padding: 6px; border: 1px solid var(--line); }
+#correspondence-view [hidden], #versus-extra-fields label[hidden] { display: none; }
+#correspondence-view select { color: var(--ink); background: var(--bg); padding: 6px; border: 1px solid var(--line); }
 .correspondence-list { list-style: none; padding: 0; display: grid; gap: 7px; }
 #correspondence-status { overflow-wrap: anywhere; }
 
@@ -516,3 +514,8 @@ body.versus-live { height: 100dvh; display: grid; grid-template-rows: auto minma
 .versus-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .versus-card-heading h2 { margin: 0; }
 #home-versus-back { padding-block: 4px; min-height: 34px; }
+
+#home-modes[hidden] { display: none; }
+#home-screen:has(#correspondence-view:not([hidden])) > .intro { display: none; }
+#correspondence-view { width: min(100%, 600px); margin-inline: auto; }
+body:has(#home-screen[hidden]) #correspondence-notice { display: none; }

@@ -983,7 +983,8 @@ if (typeof document !== 'undefined') {
       get('download').hidden = !response.ok;
     }).catch(() => {});
   }
-  const challengeDialog = get('correspondence-dialog');
+  const challengePanel = get('correspondence-view');
+  const homeModes = get('home-modes');
   const challengeStatus = get('correspondence-status');
   const challengeLobby = get('correspondence-lobby');
   const challengeDetail = get('correspondence-detail');
@@ -1048,7 +1049,7 @@ if (typeof document !== 'undefined') {
         button.setAttribute('aria-label', 'Replay map ' + (index + 1));
         button.onclick = () => challengeAction(button, async () => {
           const replay = await challengeRequest('replay', {id:data.id, index:index + 1});
-          if (challengeDialog.open && !challengeDetail.hidden && challengeView === data) {
+          if (!challengePanel.hidden && !challengeDetail.hidden && challengeView === data) {
             showReplay(replay, index + 1, button);
           }
         });
@@ -1069,7 +1070,13 @@ if (typeof document !== 'undefined') {
     cancelAnimationFrame(replayFrame);
     replayPanel.hidden = true;
   }
-  challengeDialog.addEventListener('close', closeReplay);
+  function hideChallengeView() {
+    challengeViewRequest++;
+    closeReplay();
+    challengePanel.hidden = true;
+    homeModes.hidden = false;
+    paintChallengeInbox();
+  }
 
   function showReplay(data, index, returnTo) {
     closeReplay();
@@ -1131,7 +1138,7 @@ if (typeof document !== 'undefined') {
     }
     function tick(now) {
       draw(now - began);
-      if (position < duration && challengeDialog.open && !replayPanel.hidden) replayFrame = requestAnimationFrame(tick);
+      if (position < duration && !challengePanel.hidden && !replayPanel.hidden) replayFrame = requestAnimationFrame(tick);
       else pause();
     }
     function play() {
@@ -1196,9 +1203,10 @@ if (typeof document !== 'undefined') {
   async function openChallenge(id) {
     const request = ++challengeViewRequest;
     await window.sprungwerkAccountReady;
-    if (request !== challengeViewRequest) return;
-    if (!(await window.sprungwerkAccount?.accessToken())) {
-      if (challengeDialog.open) challengeDialog.close();
+    const token = await window.sprungwerkAccount?.accessToken();
+    if (request !== challengeViewRequest || get('home-screen').hidden) return;
+    if (!token) {
+      if (!challengePanel.hidden) hideChallengeView();
       window.sprungwerkAccount?.open();
       return;
     }
@@ -1206,16 +1214,22 @@ if (typeof document !== 'undefined') {
     challengeLobby.hidden = challengeDetail.hidden = true;
     get('correspondence-title').textContent = 'Correspondence';
     challengeStatus.textContent = 'Loading challenges…';
-    if (!challengeDialog.open) challengeDialog.showModal();
+    const entering = challengePanel.hidden;
+    homeModes.hidden = true;
+    challengePanel.hidden = false;
     paintChallengeInbox();
+    if (entering) {
+      get('correspondence-title').focus({preventScroll: true});
+      window.scrollTo(0, 0);
+    }
     try {
       if (id) {
         const challenge = await challengeRequest('view', {id});
-        if (request !== challengeViewRequest || !challengeDialog.open) return;
+        if (request !== challengeViewRequest || challengePanel.hidden) return;
         displayChallenge(challenge);
       } else {
         const challenges = await challengeRequest('list');
-        if (request !== challengeViewRequest || !challengeDialog.open) return;
+        if (request !== challengeViewRequest || challengePanel.hidden) return;
         const groups = {pending: [], active: [], history: []};
         for (const challenge of challenges) {
           const complete = challenge.host_done === challenge.count && challenge.guest_done === challenge.count;
@@ -1235,7 +1249,7 @@ if (typeof document !== 'undefined') {
         const token = await window.sprungwerkAccount.accessToken();
         void fetch('/api/friends', {headers:{Authorization:'Bearer ' + token}, signal:AbortSignal.timeout(6000)})
           .then(response => response.json()).then(data => {
-            if (request !== challengeViewRequest || !challengeDialog.open) return;
+            if (request !== challengeViewRequest || challengePanel.hidden) return;
             picker.length = 1;
             for (const friend of data.friends || []) {
               if (friend.state === 'friend') picker.add(new Option(friend.display_name || 'Friend', friend.player_id));
@@ -1267,7 +1281,7 @@ if (typeof document !== 'undefined') {
       (inbox.length === 1 ? ' pending invitation' : ' pending invitations'));
     else button.removeAttribute('aria-label');
     activeInvitation = inbox.find(invite => !seenInvitations.has(invite.id)) ?? null;
-    correspondenceNotice.hidden = !activeInvitation || challengeDialog.open;
+    correspondenceNotice.hidden = !activeInvitation || !challengePanel.hidden;
     const message = activeInvitation ? 'Correspondence invitation from ' + activeInvitation.name : '';
     const text = get('correspondence-notice-text');
     if (text.textContent !== message) text.textContent = message;
@@ -1287,7 +1301,7 @@ if (typeof document !== 'undefined') {
     seenInvitations.clear();
     paintChallengeInbox();
   });
-  challengeDialog.addEventListener('close', paintChallengeInbox);
+
   for (const id of ['correspondence-notice-view', 'correspondence-notice-close']) {
     get(id).onclick = () => {
       if (!activeInvitation) return;
@@ -1316,20 +1330,20 @@ if (typeof document !== 'undefined') {
         guest: get('correspondence-friend').value, size: get('correspondence-size').value,
         count: get('correspondence-count').valueAsNumber
       });
-      if (challengeDialog.open) displayChallenge(data);
+      if (!challengePanel.hidden) displayChallenge(data);
     });
   };
   get('correspondence-rematch').onclick = event => challengeAction(event.currentTarget, async () => {
     const original = challengeView;
     const rematch = await challengeRequest('rematch', {id:original.id});
-    if (challengeDialog.open && challengeView === original) displayChallenge(rematch);
+    if (!challengePanel.hidden && challengeView === original) displayChallenge(rematch);
   });
   get('correspondence-join').onclick = event => challengeAction(event.currentTarget, async () => {
     const joined = await challengeRequest('join', {id: challengeView.id});
     inbox = inbox.filter(invite => invite.id !== joined.id);
     paintChallengeInbox();
     window.dispatchEvent(new Event('sprungwerk-correspondence-accepted'));
-    if (challengeDialog.open) displayChallenge(joined);
+    if (!challengePanel.hidden) displayChallenge(joined);
   });
   get('correspondence-copy').onclick = event => challengeAction(event.currentTarget, async () => {
     const url = new URL('/', location.origin);
@@ -1347,7 +1361,7 @@ if (typeof document !== 'undefined') {
     const run = await challengeRequest('start', {id});
     if (generation !== runGeneration || !stillOpen() || !run.index) return;
     const delay = run.start - run.now - (performance.now() - sent) / 2;
-    challengeDialog.close();
+    hideChallengeView();
     correspondenceRun = {...run, id};
     daily = null;
     sizeName = run.size;
@@ -1361,7 +1375,7 @@ if (typeof document !== 'undefined') {
   get('correspondence-start').onclick = event => {
     const id = challengeView.id;
     challengeAction(event.currentTarget, () => startChallengeMap(id,
-      () => challengeDialog.open && challengeView.id === id));
+      () => !challengePanel.hidden && challengeView.id === id));
   };
   get('run-challenge-next').onclick = async event => {
     const button = event.currentTarget;
@@ -1446,6 +1460,7 @@ if (typeof document !== 'undefined') {
       versusController.leave();
       return;
     }
+    hideChallengeView();
     daily = null;
     correspondenceRun = null;
     get('daily-status').hidden = true;
@@ -1465,12 +1480,17 @@ if (typeof document !== 'undefined') {
     event.preventDefault();
     showHome();
     const url = new URL(location.href);
-    if (url.searchParams.has('map')) {
+    if (url.searchParams.has('map') || url.searchParams.has('challenge')) {
       url.searchParams.delete('map');
+      url.searchParams.delete('challenge');
       history.replaceState(history.state, '', url);
     }
     window.scrollTo(0, 0);
   }
+  get('correspondence-home').addEventListener('click', event => {
+    goHome(event);
+    get('correspondence-open').focus({preventScroll: true});
+  });
   get('home-link').addEventListener('click', goHome);
   get('game-home').addEventListener('click', goHome);
   get('solo-start-form').addEventListener('submit', event => {
