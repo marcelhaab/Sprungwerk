@@ -37,7 +37,7 @@ function installVersus(game) {
     const won = data.winner === data.player.id;
     get('versus-result-title').textContent = data.player.gaveUp ? data.player.name + ' forfeited' : versusWinnerName(data) + ' won!';
     const jumps = data.player.finishedAt === null ? '' : data.player.moves + (data.player.moves === 1 ? ' jump' : ' jumps');
-    get('versus-result-text').textContent = [jumps, versusTimeGap(data), data.complete ? '' : data.capacity > 2 ? 'Other players can still finish.' : (data.opponent?.name || 'Opponent') + ' can still finish.']
+    get('versus-result-text').textContent = [jumps, versusTimeGap(data), data.complete ? '' : data.capacity > 2 ? 'Other players can still finish.' : (data.opponent?.name || 'Player') + ' can still finish.']
       .filter(Boolean).join(' · ');
     const accuracy = get('versus-result-accuracy');
     accuracy.textContent = accuracyLabel(data.player.extraJumps);
@@ -46,7 +46,7 @@ function installVersus(game) {
     const rematch = get('result-rematch');
     get('rematch-actions').hidden = !data.quick || !data.complete;
     rematch.hidden = data.departed;
-    const opponentName = data.opponent?.name || 'Opponent';
+    const opponentName = data.opponent?.name || 'Player';
     get('rematch-status').textContent = data.departed ? opponentName + ' left the room.'
       : data.opponentRematch ? 'Rematch requested by ' + opponentName + '.'
       : data.rematch ? 'Rematch requested from ' + opponentName + '.' : '';
@@ -246,7 +246,7 @@ function installVersus(game) {
         ticket = data.ticket;
         quickControls.hidden = false;
         get('versus-setup').hidden = true;
-        message.textContent = 'Looking for an opponent…';
+        message.textContent = 'Searching…';
         return;
       }
       if (data.token) {
@@ -405,7 +405,7 @@ function installVersus(game) {
     }
     if (!token) {
       window.sprungwerkAccount?.open();
-      message.textContent = 'Log in to find a ranked opponent.';
+      message.textContent = 'Log in for Ranked.';
       return;
     }
     await request('quick-search', {size}, token);

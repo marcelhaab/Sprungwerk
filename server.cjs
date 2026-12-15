@@ -454,7 +454,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
   async function verifiedIdentity(req) {
     const bearer = req.headers.authorization;
     if (!bearer?.startsWith('Bearer ') || !supabaseUrl || !supabasePublishableKey?.startsWith('sb_publishable_')) {
-      return {status: 401, error: 'Log in to find a ranked opponent.'};
+      return {status: 401, error: 'Log in for Ranked.'};
     }
     let identity;
     try {
@@ -592,12 +592,15 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
     const action = data.action.slice('correspondence-'.length);
     const name = String(identity.user_metadata?.display_name || 'Player').slice(0, 24);
     const params = {name};
+    const availableSizes = Object.keys(sizes);
+    const randomSizes = count => Array.from({length: count}, () => availableSizes[randomInt(availableSizes.length)]);
     if (action === 'create') {
-      if (!Object.hasOwn(sizes, data.size) || !Number.isInteger(data.count) || data.count < 1 || data.count > 50 ||
+      if ((data.size !== 'random' && !Object.hasOwn(sizes, data.size)) || !Number.isInteger(data.count) || data.count < 1 || data.count > 50 ||
         (data.guest && (!uuidPattern.test(data.guest) || data.guest === identity.id))) {
         return [400, {error: 'Choose a map size and between 1 and 50 maps.'}];
       }
       Object.assign(params, {size: data.size, guest: data.guest || null, seeds: []});
+      if (data.size === 'random') params.mapSizes = randomSizes(data.count);
       while (params.seeds.length < data.count) {
         const seed = randomInt(1, 0x100000000);
         if (!params.seeds.includes(seed)) params.seeds.push(seed);
@@ -610,6 +613,7 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
       const seeds = new Set();
       while (seeds.size < 100) seeds.add(randomInt(1, 0x100000000));
       params.seeds = [...seeds];
+      params.mapSizes = randomSizes(50);
     }
     const rpc = (operation, query) => ratingsRequest('rpc/sprungwerk_correspondence_action', {
       p_account: identity.id, p_action: operation, p_data: query
@@ -617,9 +621,9 @@ function createServer({downloads, supabaseUrl, supabasePublishableKey, supabaseS
     try {
       if (params.guest) {
         const friends = await ratingsRequest('rpc/sprungwerk_friend_list', {p_account: identity.id});
-        if (!friends.some(friend => friend.state === 'friend' && friend.player_id === params.guest)) {
-          return [403, {error: 'Choose a confirmed friend.'}];
-        }
+        const friend = friends.find(friend => friend.state === 'friend' && friend.player_id === params.guest);
+        if (!friend) return [403, {error: 'Choose a confirmed friend.'}];
+        params.guestName = friend.display_name;
       }
       if (action === 'finish' || action === 'replay') {
         if (!Number.isInteger(data.index) || data.index < 1 || data.index > 50) return [400, {error: 'Invalid attempt.'}];

@@ -592,12 +592,12 @@ if (typeof document !== 'undefined') {
     let text = '';
     if (race.setup) text += race.host ? 'Editing room settings.' : 'The host is editing room settings.';
     else if (race.opponents.length + 1 < race.capacity) text += 'Waiting for players (' + (race.opponents.length + 1) + '/' + race.capacity + ').';
-    else if (race.quick && race.start === null) text += 'Opponent found. Getting ready…';
+    else if (race.quick && race.start === null) text += (race.opponent?.name || 'Match found') + ' · Get ready';
     else if (race.start === null) text = '';
     else if (!ready) text += 'Get ready';
     else if (result) {
       if (!race.complete && race.player.finishedAt === null && !race.player.gaveUp) {
-        text = hitAtMove === race.player.moves ? 'Opponent finished · Back to start!' : 'Opponent finished. Keep going!';
+        text = versusWinnerName(race) + (hitAtMove === race.player.moves ? ' finished · Back to start!' : ' finished · Keep going!');
       } else if (!get('versus-result').open) {
         text = race.player.gaveUp ? race.player.name + ' forfeited.' : race.capacity === 2 && race.opponent?.gaveUp ? race.opponent.name + ' forfeited.' : result;
         const gap = versusTimeGap(race);
@@ -1013,6 +1013,25 @@ if (typeof document !== 'undefined') {
     return [hostWins, guestWins];
   }
 
+  const correspondenceSize = size => sizeLabels[size] || (size === 'random' ? 'Random' : '');
+
+  function challengeEloChanges(data) {
+    const changes = new Map();
+    for (const [index, round] of (data.elo || []).entries()) {
+      const size = data.mapSizes?.[index] || data.size;
+      const delta = data.host ? round.hostDelta : round.guestDelta;
+      const rating = data.host ? round.hostRating : round.guestRating;
+      const change = changes.get(size) || {total:0};
+      change.total += delta;
+      if (Number.isInteger(rating)) {
+        change.before ??= rating - delta;
+        change.after = rating;
+      }
+      changes.set(size, change);
+    }
+    return [...changes];
+  }
+
   function displayChallenge(data) {
     closeReplay();
     challengeView = data;
@@ -1021,10 +1040,10 @@ if (typeof document !== 'undefined') {
     challengeLobby.hidden = true;
     challengeDetail.hidden = false;
     const ownName = (data.host ? data.hostName : data.guestName) || window.sprungwerkAccount?.displayName?.() || 'Player';
-    const opponent = (data.host ? data.guestName : data.hostName) || 'Opponent';
+    const opponent = (data.host ? data.guestName : data.hostName) || '—';
     const ownDone = data.host ? data.hostDone : data.guestDone;
     get('correspondence-progress').textContent = ownName + ' vs ' + opponent + ' · ' +
-      ownDone + '/' + data.count + ' maps played' + (data.accepted ? '' : ' · Awaiting acceptance');
+      correspondenceSize(data.size) + ' · ' + ownDone + '/' + data.count + (data.accepted ? '' : ' · Awaiting acceptance');
     get('correspondence-rematch').hidden = !complete;
     get('correspondence-join').hidden = data.host || data.accepted;
     get('correspondence-start').hidden = !(data.host || data.accepted) || ownDone >= data.count;
@@ -1032,13 +1051,12 @@ if (typeof document !== 'undefined') {
     const list = get('correspondence-results');
     list.replaceChildren();
     const [hostWins, guestWins] = challengeScore(data.results);
-    let eloTotal = 0;
     for (const [index, [host, guest]] of data.results.entries()) {
       const row = document.createElement('li');
       row.textContent = data.host ? format(host) + ' vs ' + format(guest) : format(guest) + ' vs ' + format(host);
+      if (data.mapSizes?.[index]) row.textContent = correspondenceSize(data.mapSizes[index]) + ' · ' + row.textContent;
       const points = data.host ? data.elo?.[index]?.hostDelta : data.elo?.[index]?.guestDelta;
       if (Number.isInteger(points)) {
-        eloTotal += points;
         row.textContent += ' · ' + signedElo(points) + ' Elo';
       }
       if (data.replays?.includes(index + 1)) {
@@ -1063,7 +1081,7 @@ if (typeof document !== 'undefined') {
     get('correspondence-score').textContent = data.results.length ?
       (complete ? outcome + ' · ' : '') + 'Maps won (' + ownName + '–' + opponent + '): ' + ownWins + '–' + otherWins : '';
     get('correspondence-elo').textContent = complete ?
-      (data.elo ? sizeLabels[data.size] + ' Elo: ' + signedElo(eloTotal) : 'Unranked challenge') : '';
+      (data.elo ? challengeEloChanges(data).map(([size, change]) => correspondenceSize(size) + ' Elo: ' + signedElo(change.total)).join(' · ') : 'Unranked') : '';
   }
 
   function closeReplay() {
@@ -1170,10 +1188,10 @@ if (typeof document !== 'undefined') {
     const button = document.createElement('button');
     button.className = 'secondary';
     const host = challenge.host_name + ' (' + challenge.host_done + '/' + challenge.count + ')';
-    const guest = (challenge.guest_name || 'Opponent pending') + ' (' + challenge.guest_done + '/' + challenge.count + ')';
+    const guest = (challenge.guest_name || '—') + ' (' + challenge.guest_done + '/' + challenge.count + ')';
     const score = challenge.accepted && Number.isInteger(challenge.host_wins) ?
       ' · Score ' + challenge.host_wins + '–' + challenge.guest_wins : '';
-    button.textContent = host + ' vs ' + guest + score;
+    button.textContent = host + ' vs ' + guest + ' · ' + correspondenceSize(challenge.size) + score;
     button.onclick = () => void openChallenge(challenge.id);
     row.append(button);
     return row;
@@ -1273,24 +1291,37 @@ if (typeof document !== 'undefined') {
   let inbox = [];
   let activeInvitation = null;
   const seenInvitations = new Set();
+  const noticeKey = item => (item.kind || 'invite') + ':' + item.id;
 
   function paintChallengeInbox() {
-    correspondenceBadge.hidden = !inbox.length;
-    correspondenceBadge.textContent = inbox.length || '';
+    const pending = inbox.filter(item => item.kind !== 'completed' || !seenInvitations.has(noticeKey(item)));
+    correspondenceBadge.hidden = !pending.length;
+    correspondenceBadge.textContent = pending.length || '';
     const button = get('correspondence-open');
-    if (inbox.length) button.setAttribute('aria-label', 'Correspondence, ' + inbox.length +
-      (inbox.length === 1 ? ' pending invitation' : ' pending invitations'));
+    if (pending.length) button.setAttribute('aria-label', 'Correspondence, ' + pending.length +
+      (pending.length === 1 ? ' update' : ' updates'));
     else button.removeAttribute('aria-label');
-    activeInvitation = inbox.find(invite => !seenInvitations.has(invite.id)) ?? null;
+    activeInvitation = inbox.find(item => !seenInvitations.has(noticeKey(item))) ?? null;
     correspondenceNotice.hidden = !activeInvitation || !challengePanel.hidden;
-    const message = activeInvitation ? 'Correspondence invitation from ' + activeInvitation.name : '';
+    let message = '';
+    if (activeInvitation?.kind === 'completed') {
+      const changes = challengeEloChanges(activeInvitation).filter(([, change]) => Number.isInteger(change.after));
+      message = 'Finished vs ' + activeInvitation.name + ' · ' + (changes.length ?
+        changes.map(([size, change]) => correspondenceSize(size) + ' Elo ' + change.before + ' → ' + change.after).join(' · ') :
+        'Elo unchanged');
+    } else if (activeInvitation) {
+      message = 'Correspondence invitation from ' + activeInvitation.name;
+    }
     const text = get('correspondence-notice-text');
     if (text.textContent !== message) text.textContent = message;
   }
 
   window.addEventListener('sprungwerk-correspondence-inbox', event => {
     const {account, invitations} = event.detail;
-    if (inboxAccount !== account) seenInvitations.clear();
+    if (inboxAccount !== account) {
+      seenInvitations.clear();
+      for (const key of read('sprungwerk.seenCorrespondence:' + account) || []) seenInvitations.add(key);
+    }
     inboxAccount = account;
     inbox = invitations;
     paintChallengeInbox();
@@ -1307,14 +1338,18 @@ if (typeof document !== 'undefined') {
     get(id).onclick = () => {
       if (!activeInvitation) return;
       const invitation = activeInvitation.id;
-      seenInvitations.add(invitation);
+      seenInvitations.add(noticeKey(activeInvitation));
+      if (activeInvitation.kind === 'completed') {
+        write('sprungwerk.seenCorrespondence:' + inboxAccount,
+          [...seenInvitations].filter(key => key.startsWith('completed:')).slice(-100));
+      }
       paintChallengeInbox();
       if (id === 'correspondence-notice-view') void openChallenge(invitation);
     };
   }
   get('correspondence-open').onclick = () => {
     const id = new URLSearchParams(location.search).get('challenge');
-    if (!id && inbox.length) get('correspondence-pending-options').open = true;
+    if (!id && inbox.some(item => item.kind !== 'completed')) get('correspondence-pending-options').open = true;
     void openChallenge(id);
   };
   get('correspondence-back').onclick = () => void openChallenge();
@@ -1401,12 +1436,12 @@ if (typeof document !== 'undefined') {
       const [hostWins, guestWins] = challengeScore(data.results);
       const score = get('run-match-score');
       score.textContent = 'Match score: ' + (data.hostName || 'Host') + ' ' + hostWins + '–' +
-        guestWins + ' ' + (data.guestName || 'Opponent');
+        guestWins + ' ' + (data.guestName || '—');
       score.hidden = false;
       const pair = data.results[run.index - 1];
       if (pair) {
         const [own, other] = data.host ? pair : [pair[1], pair[0]];
-        const opponent = (data.host ? data.guestName : data.hostName) || 'Opponent';
+        const opponent = (data.host ? data.guestName : data.hostName) || '—';
         const ownName = (data.host ? data.hostName : data.guestName) || 'Player';
         const winner = own === other ? 'Draw' : (own < other ? ownName : opponent) + ' won the map';
         const rating = data.elo?.[run.index - 1];
@@ -1438,7 +1473,7 @@ if (typeof document !== 'undefined') {
       get('run-challenge-next').hidden = run.index >= run.count;
       const opponent = get('run-opponent-result');
       opponent.hidden = false;
-      opponent.textContent = 'Waiting for opponent’s result…';
+      opponent.textContent = 'Result pending…';
       void checkChallengeMapResult(run, generation);
     } catch (error) {
       if (generation !== runGeneration) return;

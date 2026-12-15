@@ -42,3 +42,5 @@ Ab Version 3.18.0: Führe zuerst die aktualisierte `correspondence.sql` und dann
 Ab Version 3.18.1: Führe die aktualisierte `correspondence.sql` erneut aus, damit offene eingehende Einladungen im Spiel angezeigt werden.
 
 Für Correspondence-Accuracy im Profil zuerst die aktualisierte `accuracy.sql` und dann `correspondence.sql` ausführen. Neue gewertete Correspondence-Versuche zählen pro Map-Größe unter **Versus**, auch wenn der Gegner noch nicht fertig ist. Ältere Läufe werden nicht nachträglich eingetragen, da pro Map kein verlässlicher Start- oder Abschlusszeitpunkt gespeichert wurde.
+
+Ab Version 3.19.0: Führe `correspondence.sql` erneut aus. **Random** speichert eine eigene Größe pro Map, und jede Map zählt für ihre jeweilige Elo. Neu abgeschlossene Challenges erscheinen beim wartenden Spieler als Hinweis mit Elo vor und nach den gewerteten Maps.

@@ -7,12 +7,12 @@
 <title>Sprungwerk</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="spiel.webmanifest">
-<link rel="stylesheet" href="style.css?v=3.18.4">
-<script src="qrcode.js?v=3.18.4" defer></script>
-<script src="supabase.js?v=3.18.4" defer></script>
-<script src="account.js?v=3.18.4" defer></script>
-<script src="versus.js?v=3.18.4" defer></script>
-<script src="spiel.js?v=3.18.4" defer></script>
+<link rel="stylesheet" href="style.css?v=3.19.0">
+<script src="qrcode.js?v=3.19.0" defer></script>
+<script src="supabase.js?v=3.19.0" defer></script>
+<script src="account.js?v=3.19.0" defer></script>
+<script src="versus.js?v=3.19.0" defer></script>
+<script src="spiel.js?v=3.19.0" defer></script>
 </head>
 <body>
 <header class="top">
@@ -93,8 +93,8 @@
             <details id="correspondence-create-options">
               <summary>Create challenge</summary>
               <form id="correspondence-create" class="account-form">
-                <label>Opponent <select id="correspondence-friend"><option value="">Anyone with the invite link</option></select></label>
-                <label>Map size <select id="correspondence-size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="extra">Very large</option></select></label>
+                <label>Invite <select id="correspondence-friend"><option value="">Anyone with the invite link</option></select></label>
+                <label>Map size <select id="correspondence-size"><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="extra">Very large</option><option value="random">Random</option></select></label>
                 <label>Number of maps <input id="correspondence-count" type="number" min="1" max="50" value="5" required></label>
                 <button class="secondary">Create challenge</button>
               </form>
@@ -290,7 +290,7 @@
     </div>
     <div id="rematch-actions" class="versus-actions" hidden>
       <button id="result-rematch" type="button" class="secondary">Rematch</button>
-      <button id="result-search" type="button" class="secondary">Find another opponent</button>
+      <button id="result-search" type="button" class="secondary">New search</button>
       <span id="rematch-status" role="status"></span>
     </div>
   <dialog id="versus-result" aria-labelledby="versus-result-title">
