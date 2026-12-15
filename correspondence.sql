@@ -20,6 +20,8 @@ alter table public.sprungwerk_correspondence
   add column if not exists rated boolean,
   add column if not exists elo_results jsonb,
   add column if not exists completed_at timestamptz,
+  add column if not exists completed_by uuid,
+  add column if not exists map_sizes text[],
   add column if not exists rematch_of uuid,
   add column if not exists host_replays jsonb not null default '{}',
   add column if not exists guest_replays jsonb not null default '{}';
@@ -59,7 +61,7 @@ begin
       case when v_host_won then c.guest else c.host end,
       case when v_host_won then c.host_name else c.guest_name end,
       case when v_host_won then c.guest_name else c.host_name end,
-      c.size, null, null
+      coalesce(c.map_sizes[v_index],c.size), null, null
     );
     v_points := (v_match->>'points')::integer * case when v_host_won then 1 else -1 end;
     v_results := v_results || jsonb_build_array(jsonb_build_object(
@@ -90,12 +92,23 @@ declare
   v_guest uuid := (p_data->>'guest')::uuid;
 begin
   if p_action = 'inbox' then
-    return coalesce((select jsonb_agg(jsonb_build_object('id',id,'name',host_name) order by created_at desc)
-      from public.sprungwerk_correspondence where guest = p_account and not accepted), '[]'::jsonb);
+    return coalesce((select jsonb_agg(item order by at desc) from (
+      select created_at as at, jsonb_build_object('id',id,'name',host_name) as item
+      from public.sprungwerk_correspondence where guest = p_account and not accepted
+      union all
+      select finished.completed_at, jsonb_build_object('id',finished.id,'kind','completed',
+        'name',case when finished.host = p_account then finished.guest_name else finished.host_name end,
+        'host',finished.host = p_account,'size',finished.size,'mapSizes',finished.map_sizes,'elo',finished.elo_results)
+      from (
+        select * from public.sprungwerk_correspondence
+        where p_account in (host,guest) and completed_by <> p_account
+        order by completed_at desc limit 30
+      ) finished
+    ) notices), '[]'::jsonb);
   end if;
   if p_action = 'list' then
     return coalesce((select jsonb_agg(to_jsonb(challenge) order by created_at desc) from (
-      select id, size, cardinality(seeds) as count, accepted, host_name, guest_name,
+      select id, case when map_sizes is null then size else 'random' end as size, cardinality(seeds) as count, accepted, host_name, guest_name,
         cardinality(host_times) as host_done, cardinality(guest_times) as guest_done,
         score.host_wins, score.guest_wins, created_at, completed_at,
         case when host = p_account then guest else host end as opponent_id
@@ -122,10 +135,13 @@ begin
       if (select count(*) from public.sprungwerk_correspondence where host = p_account and created_at > now() - interval '24 hours') >= 25 then
         return jsonb_build_object('error','Daily challenge creation limit reached.');
       end if;
-      insert into public.sprungwerk_correspondence(host,guest,host_name,size,seeds,rematch_of)
-      values (p_account,case when p_account = c.host then c.guest else c.host end,p_data->>'name',c.size,
+      insert into public.sprungwerk_correspondence(host,guest,host_name,guest_name,size,seeds,rematch_of,map_sizes)
+      values (p_account,case when p_account = c.host then c.guest else c.host end,p_data->>'name',case when p_account = c.host then c.guest_name else c.host_name end,c.size,
         array(select value::bigint from jsonb_array_elements_text(p_data->'seeds') with ordinality as entries(value, position)
-          where not value::bigint = any(c.seeds) order by position limit cardinality(c.seeds)),c.id)
+          where not value::bigint = any(c.seeds) order by position limit cardinality(c.seeds)),c.id,
+        case when c.map_sizes is not null then array(
+          select value from jsonb_array_elements_text(p_data->'mapSizes') with ordinality as entries(value, position)
+          order by position limit cardinality(c.seeds)) end)
       returning id into v_id;
     end if;
     return public.sprungwerk_correspondence_action(p_account,'view',jsonb_build_object('id',v_id));
@@ -135,9 +151,11 @@ begin
     if (select count(*) from public.sprungwerk_correspondence where host = p_account and created_at > now() - interval '24 hours') >= 25 then
       return jsonb_build_object('error','Daily challenge creation limit reached.');
     end if;
-    insert into public.sprungwerk_correspondence(host, guest, host_name, size, seeds)
-    values (p_account, v_guest, p_data->>'name', p_data->>'size',
-      array(select value::bigint from jsonb_array_elements_text(p_data->'seeds') with ordinality as entries(value, position) order by position))
+    insert into public.sprungwerk_correspondence(host, guest, host_name, guest_name, size, seeds, map_sizes)
+    values (p_account, v_guest, p_data->>'name', p_data->>'guestName', coalesce(p_data->'mapSizes'->>0,p_data->>'size'),
+      array(select value::bigint from jsonb_array_elements_text(p_data->'seeds') with ordinality as entries(value, position) order by position),
+      case when p_data ? 'mapSizes' then array(
+        select value from jsonb_array_elements_text(p_data->'mapSizes') with ordinality as entries(value, position) order by position) end)
     returning * into c;
   else
     select * into c from public.sprungwerk_correspondence where id = v_id for update;
@@ -154,7 +172,7 @@ begin
       or not (c.host_replays ? v_index::text and c.guest_replays ? v_index::text) then
       return jsonb_build_object('error','Replay unavailable.');
     end if;
-    return jsonb_build_object('seed',c.seeds[v_index],'size',c.size,'players',jsonb_build_array(
+    return jsonb_build_object('seed',c.seeds[v_index],'size',coalesce(c.map_sizes[v_index],c.size),'players',jsonb_build_array(
       jsonb_build_object('name',c.host_name,'timeMs',c.host_times[v_index],'moves',c.host_replays->(v_index::text)),
       jsonb_build_object('name',c.guest_name,'timeMs',c.guest_times[v_index],'moves',c.guest_replays->(v_index::text))
     ));
@@ -176,17 +194,18 @@ begin
     if to_regprocedure('public.sprungwerk_accuracy_start(uuid,uuid,text,text,text)') is not null then
       v_accuracy_id := md5('correspondence-accuracy:' || c.id || ':' || p_account || ':' || v_index || ':' || v_start)::uuid;
       perform public.sprungwerk_accuracy_start(
-        v_accuracy_id,p_account,'versus',c.size,'v1-' || c.size || '-' || c.seeds[v_index]
+        v_accuracy_id,p_account,'versus',coalesce(c.map_sizes[v_index],c.size),
+        'v1-' || coalesce(c.map_sizes[v_index],c.size) || '-' || c.seeds[v_index]
       );
     end if;
-    return jsonb_build_object('index',v_index,'seed',c.seeds[v_index],'size',c.size,'start',v_start,'now',v_now,'count',cardinality(c.seeds));
+    return jsonb_build_object('index',v_index,'seed',c.seeds[v_index],'size',coalesce(c.map_sizes[v_index],c.size),'start',v_start,'now',v_now,'count',cardinality(c.seeds));
   end if;
   if p_action = 'attempt' then
     if (p_data->>'index')::integer < v_index then
       return jsonb_build_object('timeMs',v_times[(p_data->>'index')::integer]);
     end if;
     if v_index <= cardinality(c.seeds) and v_start is not null then
-      return jsonb_build_object('index',v_index,'seed',c.seeds[v_index],'size',c.size,'start',v_start);
+      return jsonb_build_object('index',v_index,'seed',c.seeds[v_index],'size',coalesce(c.map_sizes[v_index],c.size),'start',v_start);
     end if;
   end if;
   if p_action = 'finish' then
@@ -206,6 +225,9 @@ begin
         when v_index = cardinality(seeds)
           and cardinality(case when v_host then guest_times else host_times end) = cardinality(seeds)
         then to_timestamp(v_received / 1000.0) else completed_at end,
+      completed_by = case when v_index = cardinality(seeds)
+        and cardinality(case when v_host then guest_times else host_times end) = cardinality(seeds)
+        then p_account else completed_by end,
       host_replays = case when v_host and p_data ? 'moves' then host_replays || jsonb_build_object(v_index::text,p_data->'moves') else host_replays end,
       guest_replays = case when not v_host and p_data ? 'moves' then guest_replays || jsonb_build_object(v_index::text,p_data->'moves') else guest_replays end,
       host_start = case when v_host then null else host_start end,
@@ -226,7 +248,8 @@ begin
     return jsonb_build_object('timeMs',v_received-v_start);
   end if;
   return jsonb_build_object('id',c.id,'host',v_host,'accepted',c.accepted,
-    'hostName',c.host_name,'guestName',c.guest_name,'size',c.size,'count',cardinality(c.seeds),
+    'hostName',c.host_name,'guestName',c.guest_name,'size',case when c.map_sizes is null then c.size else 'random' end,
+    'mapSizes',c.map_sizes[1:least(cardinality(c.host_times),cardinality(c.guest_times))],'count',cardinality(c.seeds),
     'hostDone',cardinality(c.host_times),'guestDone',cardinality(c.guest_times),
     'rated',c.rated,'elo',c.elo_results,
     'replays',coalesce((select jsonb_agg(i order by i)
